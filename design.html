@@ -70,7 +70,7 @@ function save(text){
 }
 function inline(s){
  return escapeHtml(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_,label,path)=>{
- const link=keys.includes(path)?'#'+path:/^\.\.\/[\w.-]+$/.test(path)?repo+'blob/main/'+path.slice(3):path.startsWith(repo)?path:''
+ const link=keys.includes(path)?'#'+path:/^\.\.\/[\w.-]+$/.test(path)?repo+'blob/main/'+path.slice(3):(path.startsWith(repo)||['https://taogames.net/','https://top.gg/bot/526620171658330112','https://note.com/evlt_810/n/n054f6c3e2464','https://note.com/mn2dk8shn2k8tr9/n/n5b9f3dfeb13f'].includes(path))?path:''
  return link?'<a href="'+link+'">'+label+'</a>':label
  }).replace(/(^|>)(未決)(?=<|$)/g,'$1<mark>$2</mark>')
 }
@@ -80,6 +80,7 @@ function render(){
  for(let i=0;i<lines.length;i++){
  const l=lines[i]
  if(!l.trim())continue
+ if(l==='![狐モンスター3体の仮画像](foxes.webp)'){html+='<a href="foxes.webp" target="_blank" rel="noopener"><img style="width:100%;border-radius:12px" src="foxes.webp" alt="もえぎつね、狐火ごえもん、炎将軍 きつねえ"></a>';continue}
  if(l.startsWith('|')&&/^\|[ :|-]+$/.test(lines[i+1]||'')){
  const heads=cells(l)
  html+='<div class=scroll><table><thead><tr>'+heads.map(x=>'<th>'+inline(x)+'</th>').join('')+'</tr></thead><tbody>'

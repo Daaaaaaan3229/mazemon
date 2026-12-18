@@ -9,3 +9,4 @@ const docs=Object.fromEntries(await Promise.all(files.map(async f=>[f,await read
 await mkdir('dist/design',{recursive:true})
 const template=await readFile('design.html','utf8')
 await writeFile('dist/design/index.html',template.replace('/*DOCUMENTS*/',()=>JSON.stringify(docs).replaceAll('<','\\u003c')))
+await copyFile('docs/foxes.webp','dist/design/foxes.webp')
