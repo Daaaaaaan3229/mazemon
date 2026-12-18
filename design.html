@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>まぜもん｜設計室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#203632;font:15px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}
+header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{background:#143c38;color:white;padding:15px 4%;justify-content:space-between}
+header strong{font-size:19px;letter-spacing:1px}header span{color:#a7e1c8;font:12px monospace;letter-spacing:2px}
+main{display:grid;grid-template-columns:245px minmax(0,1fr);gap:32px;max-width:1250px;margin:26px auto;padding:0 24px}
+aside{align-self:start;position:sticky;top:20px;max-height:95vh;overflow:auto}
+aside a{display:block;padding:9px 10px;border-radius:9px;color:#39524a;font-size:14px;text-decoration:none}
+aside a:hover,aside a.active{background:#d8ebdf;color:#135844}
+input,textarea,button,.btn,select{font:inherit;border-radius:9px;padding:8px 12px;color:inherit;border:1px solid #ccd7cd;background:white}
+textarea,input,select{width:100%;font-size:16px}input{margin-bottom:12px}
+button,.btn{cursor:pointer;font-size:14px;text-decoration:none;font-weight:600}
+button:hover,.btn:hover{border-color:#33856b}button.active,.primary{background:#196451;color:white;border-color:#196451}
+section{min-width:0}nav{position:sticky;top:0;z-index:1;background:#f5f4ee;padding:8px 0}
+nav button:last-child{margin-left:auto}small,#status{font-size:13px;color:#526b61}
+article{background:#fff;border:1px solid #e0e4dc;border-radius:18px;padding:clamp(16px,3vw,42px);margin:10px 0 40px}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.45;margin:0 0 12px;letter-spacing:-.5px}
+h2{font-size:19px;margin:32px 0 12px;padding-left:12px;border-left:4px solid #dd9c44;line-height:1.5}
+h3{font-size:16px}a{color:#126854;text-underline-offset:3px}
+.scroll{overflow:auto;border:1px solid #dce5dc;border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.65}
+td,th{text-align:left;vertical-align:top;padding:11px 12px;min-width:95px;border-bottom:1px solid #e4ebe5}
+th{background:#ebf3ee}tr:last-child td{border:0}tr:nth-child(even){background:#fafbf8}
+td:not(:last-child){border-right:1px solid #e4ebe5}td[data-cell]{cursor:pointer}td[data-cell]:hover{background:#f9edce}
+mark{background:#fff0cd;color:#86570e;padding:2px 6px;border-radius:6px;white-space:nowrap}
+textarea{min-height:180px;resize:vertical}#source{height:65vh;line-height:1.7;font-family:monospace}
+dialog{width:min(92vw,560px);border:0;border-radius:18px;color:inherit;padding:22px}dialog::backdrop{background:#12292480}
+dialog h2{margin-top:0}#warning{background:#ffe8c3;padding:10px}
+#mobile{display:none}li{margin:6px 0}ul{padding-left:22px}input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 6px 0 0}
+@media(max-width:800px){main{display:block;margin:12px auto;padding:0 10px}aside{position:static;max-height:none}#list{display:none}#mobile,#search:focus~#list,aside.searching #list{display:block}input{margin-bottom:6px}header{padding:10px 14px}nav{gap:4px}button,.btn{padding:9px 10px;font-size:13px}td,th{padding:9px;min-width:80px}header span{font-size:10px}article{font-size:15px}#list{max-height:32vh;overflow:auto}}
+</style>
+<header><strong>✦ まぜもん　設計室</strong><span>MAZEMON / DOCS</span></header>
+<main><aside><input type=search id=search aria-label="設計書を検索" placeholder="全文検索　例：レイド"><select id=mobile aria-label="設計書の選択"></select><div id=list></div></aside>
+<section><nav><button id=read>閲覧</button><button id=edit>編集</button><button id=compare>変更点</button><button class=primary id=share>書き出す ↗</button></nav>
+<div id=status role=status></div><div id=warning hidden>公開版が更新されています。下書きを優先表示中です。GitHubへの反映前に変更点を確認してください。</div>
+<article id=view></article>
+<div id=editor hidden><p><small>Markdownを編集すると、このブラウザに下書きを保存します。閲覧タブで仕上がりを確認できます。</small></p><textarea id=source aria-label="Markdown本文" spellcheck=false></textarea></div>
+</section></main>
+<dialog id=cell><h2 id=field></h2><textarea id=value aria-label="セルの内容"></textarea><div class=row><button id=apply class=primary>下書きに反映</button><button onclick="this.closest('dialog').close()">キャンセル</button></div></dialog>
+<dialog id=output><h2>設計書を書き出す</h2><strong id=file></strong><p>下書きはこのブラウザだけに保存されます。共有するには全文をコピーし、GitHubの編集画面で本文を置き換えてください。差分を確認し、Commit changes で保存します。</p><p>公開リポジトリです。秘密情報は入力しないでください。main への反映で自動デプロイが始まります。</p>
+<div class=row><button id=copy class=primary>全文コピー</button><a class=btn id=git target=_blank rel=noopener>GitHubで編集 ↗</a><button id=download>.md 保存</button></div><p id=note role=status></p><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
+<script>
+const docs=/*DOCUMENTS*/, $=id=>document.getElementById(id), repo='https://github.com/Daaaaaaan3229/mazemon/'
+const keys=['README.md',...Object.keys(docs).filter(k=>k!=='README.md')]
+const drafts={},storage=k=>'mazemon.docs.v1.'+k
+let key,mode='read',failed=false,focusCell
+for(const k of keys)try{const d=JSON.parse(localStorage.getItem(storage(k)));if(d&&typeof d.text==='string'&&d.text!==docs[k])drafts[k]=d;else if(d)localStorage.removeItem(storage(k))}catch{failed=true}
+const current=k=>drafts[k]?.text??docs[k]
+const escapeHtml=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function sidebar(){
+ const q=$('search').value.trim().toLowerCase()
+ $('search').parentElement.classList.toggle('searching',!!q)
+ const title=k=>(drafts[k]?'● ':'')+(k==='README.md'?'設計書一覧':docs[k].split('\n')[0].slice(2))
+ $('mobile').innerHTML=keys.map(k=>'<option value="'+k+'">'+escapeHtml(title(k))+'</option>').join('')
+ $('mobile').value=key
+ $('list').innerHTML=keys.filter(k=>current(k).toLowerCase().includes(q)).map(k=>'<a href="#'+k+'" class="'+(k===key?'active':'')+'">'+escapeHtml(title(k))+'</a>').join('')||'該当する設計書はありません'
+}
+function status(){
+ $('status').textContent=failed?'端末保存を確認できません。書き出して保管してください':drafts[key]?'● 下書き保存済み（このブラウザのみ）':'公開版　·　表のセルをタップして編集'
+ $('warning').hidden=!drafts[key]||drafts[key].base===docs[key]
+}
+function save(text){
+ if(text===docs[key])delete drafts[key]
+ else drafts[key]={base:drafts[key]?.base??docs[key],text}
+ try{if(drafts[key])localStorage.setItem(storage(key),JSON.stringify(drafts[key]));else localStorage.removeItem(storage(key))}catch{failed=true}
+ status();sidebar()
+}
+function inline(s){
+ return escapeHtml(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_,label,path)=>{
+ const link=keys.includes(path)?'#'+path:/^\.\.\/[\w.-]+$/.test(path)?repo+'blob/main/'+path.slice(3):path.startsWith(repo)?path:''
+ return link?'<a href="'+link+'">'+label+'</a>':label
+ }).replace(/(^|>)(未決)(?=<|$)/g,'$1<mark>$2</mark>')
+}
+const cells=s=>s.trim().slice(1,-1).split('|').map(x=>x.trim())
+function render(){
+ let lines=current(key).split('\n'),html=''
+ for(let i=0;i<lines.length;i++){
+ const l=lines[i]
+ if(!l.trim())continue
+ if(l.startsWith('|')&&/^\|[ :|-]+$/.test(lines[i+1]||'')){
+ const heads=cells(l)
+ html+='<div class=scroll><table><thead><tr>'+heads.map(x=>'<th>'+inline(x)+'</th>').join('')+'</tr></thead><tbody>'
+ i++
+ while(lines[i+1]?.startsWith('|')){
+ const row=cells(lines[++i])
+ html+='<tr>'+row.map((x,j)=>'<td tabindex="0" data-cell="'+i+','+j+'" data-title="'+escapeHtml(heads[j]||'セル')+'">'+inline(x)+'</td>').join('')+'</tr>'
+ }
+ html+='</tbody></table></div>';continue
+ }
+ const h=l.match(/^(#{1,3}) (.*)$/)
+ if(h){html+='<h'+h[1].length+'>'+inline(h[2])+'</h'+h[1].length+'>';continue}
+ if(l.startsWith('- ')){
+ html+='<ul>'
+ do{let t=lines[i].slice(2);html+='<li>'+(/^\[[ xX]\] /.test(t)?'<label><input type=checkbox data-line="'+i+'" '+(t[1]!==' '?'checked':'')+'>'+inline(t.slice(4))+'</label>':inline(t))+'</li>';i++}while(lines[i]?.startsWith('- '))
+ i--;html+='</ul>';continue
+ }
+ html+='<p>'+inline(l)+'</p>'
+ }
+ $('view').innerHTML=html||'空の設計書です'
+}
+function changes(){
+ const a=docs[key].split('\n'),b=current(key).split('\n')
+ let i=0,j=0,html='<h1>公開版との差分</h1>'
+ if(!drafts[key])return $('view').innerHTML=html+'変更はありません。'
+ const line=(add,s)=>'<div style="padding:6px;background:'+(add?'#def3e4':'#ffe7df')+';white-space:pre-wrap">'+(add?'＋ ':'− ')+escapeHtml(s)+'</div>'
+ while(i<a.length||j<b.length){
+ if(a[i]===b[j]){i++;j++;continue}
+ if(i<a.length&&a[i+1]===b[j])html+=line(false,a[i++])
+ else if(j<b.length&&a[i]===b[j+1])html+=line(true,b[j++])
+ else {if(i<a.length)html+=line(false,a[i++]);if(j<b.length)html+=line(true,b[j++])}
+ }
+ $('view').innerHTML=html+'<p><button id="reset">この下書きを破棄</button></p>'
+ $('reset').onclick=()=>{if(confirm('この設計書の下書きを破棄し、公開版に戻しますか？')){save(docs[key]);show('read')}}
+}
+function show(m){
+ mode=m
+ for(const t of ['read','edit','compare'])$(t).classList.toggle('active',t===m)
+ $('editor').hidden=m!=='edit';$('view').hidden=m==='edit'
+ if(m==='edit')$('source').value=current(key)
+ else if(m==='read')render()
+ else changes()
+ window.scrollTo(0,0)
+}
+function openDoc(){
+ const k=location.hash.slice(1)
+ key=keys.includes(k)?k:'README.md'
+ $('search').value='';sidebar();status();show('read')
+}
+window.onhashchange=openDoc
+$('mobile').onchange=e=>location.hash=e.target.value
+$('search').oninput=sidebar
+$('list').onclick=e=>{if(e.target.hash===location.hash)openDoc()}
+$('source').oninput=e=>save(e.target.value)
+for(const t of ['read','edit','compare'])$(t).onclick=()=>show(t)
+$('view').onchange=e=>{
+ if(!e.target.matches('[data-line]'))return
+ const lines=current(key).split('\n'),i=Number(e.target.dataset.line)
+ lines[i]=lines[i].replace(/^- \[[ xX]\]/,e.target.checked?'- [x]':'- [ ]')
+ save(lines.join('\n'))
+}
+$('view').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('td'))e.target.click()}
+$('view').onclick=e=>{
+ if(e.target.closest('a'))return
+ const td=e.target.closest('td[data-cell]')
+ if(!td)return
+ focusCell=td.dataset.cell.split(',').map(Number)
+ const [i,j]=focusCell
+ $('field').textContent=td.dataset.title
+ $('value').value=cells(current(key).split('\n')[i])[j]
+ $('cell').showModal();$('value').focus()
+}
+$('apply').onclick=()=>{
+ const [i,j]=focusCell,lines=current(key).split('\n'),parts=lines[i].split('|')
+ if(/[|\r\n]/.test($('value').value))return alert('セルは1行で入力してください。縦線は全角の「｜」を使えます。')
+ parts[j+1]=' '+$('value').value.trim()+' ';lines[i]=parts.join('|')
+ save(lines.join('\n'));$('cell').close();render()
+}
+$('share').onclick=()=>{
+ $('file').textContent='docs/'+key
+ $('git').href=repo+'edit/main/docs/'+key
+ $('note').textContent=$('warning').hidden?'':'公開版が更新されています。変更点を先に確認してください。'
+ $('output').showModal()
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(current(key));$('note').textContent='コピーしました。'}catch{$('output').close();show('edit');$('source').select();$('status').textContent='選択された本文を手動でコピーしてください'}
+}
+$('download').onclick=()=>{
+ const a=document.createElement('a')
+ a.download=key;a.href=URL.createObjectURL(new Blob([current(key)],{type:'text/markdown;charset=utf-8'}));a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+openDoc()
+</script></html>
