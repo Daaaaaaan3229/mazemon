@@ -17,24 +17,27 @@ async function game(db,id,op,nonce){
  }
  throw Error('busy')
 }
-export default {async fetch(req,e){
+// Public Ed25519 verification key published by Discord for Mazemon.
+const pinned='cff1c57c722861171e962269ecd4ec2126e39b0857af19363036684a3967c57e'
+export default makeWorker(pinned)
+export function makeWorker(publicKey){return {async fetch(req,e){
  const {APP_ID:app,GUILD_ID:guild,CHANNEL_ID:channel}=e
  const path=new URL(req.url).pathname
- if(path==="/health")return json({service:"mazemon",database:!!e.DB})
+ if(path==="/health")return json({service:"mazemon",database:!!e.DB,discordKey:"pinned",configuredKey:!e.PUBLIC_KEY?"absent":String(e.PUBLIC_KEY).trim().toLowerCase()===pinned?"matches":"different",idsReady:[app,guild,channel].every(x=>/^[0-9]{16,21}$/.test(x))})
  if(path==='/setup'){
  if(req.method==='GET')return new Response('<meta charset=utf-8><meta name=viewport content="width=device-width"><h2>星渡り牧場</h2><form method=post>設定用パスワード <input type=password name=key required><button>初期化せず /ranch を登録</button></form>',{headers:{'Content-Type':'text/html;charset=utf-8'}})
  if(!e.SETUP_KEY||e.SETUP_KEY!==(await req.formData()).get('key'))return fail()
- if(!e.DB||!e.BOT_TOKEN||!e.PUBLIC_KEY||!e.CLIENT_SECRET)return new Response('Missing DB or secrets')
+ if(!e.DB||!e.BOT_TOKEN||!app||!guild||!channel||!e.CLIENT_SECRET)return new Response('Missing DB or secrets')
  await e.DB.prepare('CREATE TABLE IF NOT EXISTS ranch(k INTEGER PRIMARY KEY,v INTEGER,data TEXT)').run()
  await e.DB.prepare("INSERT OR IGNORE INTO ranch VALUES(1,0,'{}')").run()
  const r=await fetch(api+'/applications/'+app+'/guilds/'+guild+'/commands',{method:'POST',headers:{Authorization:'Bot '+e.BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({name:'ranch',description:'星渡り牧場を設置',default_member_permissions:'32'})})
  return new Response(r.ok?'OK /ranch':'Discord error '+r.status)
  }
  if(req.method==='GET')return e.ASSETS.fetch(req)
- if(path==='/interactions'){
+ if(path==='/interactions'||path==='/interactions/'){
  const t=req.headers.get('x-signature-timestamp'),s=req.headers.get('x-signature-ed25519')
- if(!e.PUBLIC_KEY||!/^\d+$/.test(t)||Math.abs(Date.now()/1000-Number(t))>300||!/^[a-f0-9]{128}$/i.test(s))return fail()
- const raw=await req.text(),key=await crypto.subtle.importKey('raw',hex(e.PUBLIC_KEY),'Ed25519',false,['verify'])
+ if(!/^\d+$/.test(t)||Math.abs(Date.now()/1000-Number(t))>300||!/^[a-f0-9]{128}$/i.test(s))return fail()
+ const raw=await req.text(),key=await crypto.subtle.importKey('raw',hex(publicKey),'Ed25519',false,['verify'])
  if(!await crypto.subtle.verify('Ed25519',key,hex(s),new TextEncoder().encode(t+raw)))return fail()
  const i=JSON.parse(raw)
  if(i.type===1)return json({type:1})
@@ -64,3 +67,4 @@ export default {async fetch(req,e){
  }
  return fail()
 }}
+}
