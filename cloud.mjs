@@ -20,6 +20,7 @@ async function game(db,id,op,nonce){
 export default {async fetch(req,e){
  const {APP_ID:app,GUILD_ID:guild,CHANNEL_ID:channel}=e
  const path=new URL(req.url).pathname
+ if(path==="/health")return json({service:"mazemon",database:!!e.DB})
  if(path==='/setup'){
  if(req.method==='GET')return new Response('<meta charset=utf-8><meta name=viewport content="width=device-width"><h2>星渡り牧場</h2><form method=post>設定用パスワード <input type=password name=key required><button>初期化せず /ranch を登録</button></form>',{headers:{'Content-Type':'text/html;charset=utf-8'}})
  if(!e.SETUP_KEY||e.SETUP_KEY!==(await req.formData()).get('key'))return fail()

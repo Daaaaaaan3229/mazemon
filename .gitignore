@@ -1,5 +1,6 @@
 node_modules/
 pages/
+dist/
 .env*
 .dev.vars*
 .wrangler/

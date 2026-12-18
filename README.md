@@ -1,10 +1,10 @@
 # Mazemon • 星渡り牧場
 Discordチャットで探索回収と協力レイド、Activityで配合・編成・ツリー。通常ブラウザでは独立した体験版。再読み込みでリセットします。
 
-## Cloudflare Pages
-GitHub から main を接続。フレームワークなし、ビルドは npm run build、出力先は pages。ルートは既定のまま。Node.js 22.13 以上を使用。
+## Cloudflare Workers
+GitHub から main を接続。ビルドは npm run build、デプロイは npx wrangler deploy。ルートは既定のまま。Node.js 22.13 以上を使用。
 
-1. 本番用 D1 データベースを作成して DB という名前でバインド。
+1. Wrangler が D1 を自動作成します。デプロイ後、Bindings で DB の接続を確認。
 2. Production に APP_ID、GUILD_ID、CHANNEL_ID、PUBLIC_KEY を文字列で設定。CLIENT_SECRET と BOT_TOKEN、ランダムな長い SETUP_KEY は Secret で登録。プレビューには設定しない。再デプロイする。
 3. Discord Developer Portal の Interactions Endpoint URL に https://公開ホスト/interactions を設定。Activity の URL Mappings は / を公開ホスト名に割り当て、有効化。OAuth2 Redirects に https://アプリID.discordsays.com を追加。必要ならテスターを招待。
 4. bot と applications.commands で試験サーバーに追加。https://公開ホスト/setup で SETUP_KEY を入力し /ranch を登録。成功後は BOT_TOKEN と SETUP_KEY を削除して再デプロイ可能。
