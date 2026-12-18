@@ -1,0 +1,1 @@
+{"name":"mazemon","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node test.mjs && node verify.mjs"},"dependencies":{"@discord/embedded-app-sdk":"2.5.0","esbuild":"0.28.2"}}
