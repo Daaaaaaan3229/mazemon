@@ -1,4 +1,7 @@
 # Mazemon • 星渡り牧場
+
+[まぜもん 設計書一覧・決めること](docs/README.md)
+
 Discordチャットで探索回収と協力レイド、Activityで配合・編成・ツリー。通常ブラウザでは独立した体験版。再読み込みでリセットします。
 
 ## Cloudflare Workers
