@@ -28,6 +28,12 @@
 ## 専用ログを採用する場合（案）
 戦闘結果の確定後に投稿を処理する。イベントIDで重複投稿を防ぎ、送信失敗時は報酬処理を再実行しない。投稿先の権限、本人の設定、公開可能な項目を確認。別チャンネルへの投稿手段と必要な認証情報は実装前に決める。
 
+## 施設ごとの起動（D-12・案）
+- 現行は単一の CHANNEL_ID に限定し、Activityは配合から始まる。サーバーIDと許可済みチャンネルIDに施設ID・住民・利用機能を対応付ける。名前の変更で壊れないようにする。
+- 固定ボタンの操作に LAUNCH_ACTIVITY（12）で応答。起動したActivityはSDKの channelId で初期画面を選ぶ。取得不能・登録外なら案内を表示。クライアントが申告した施設IDだけで権限を認めない。サーバーでDiscordの本人情報と施設へのアクセス権を検証する。
+- 通常の投稿は現行の /interactions には届かない。直接の会話にはGatewayでGUILD_MESSAGESを受信し、メンション等の例外を除く本文取得にはMESSAGE_CONTENTの設定と必要に応じた審査が必要。AIに送る投稿の範囲を施設内に明示し、Bot同士の応答ループも防ぐ。
+- 参考資料　Discord Developers の Receiving and Responding to Interactions、Gateway の Message Content Intent、Embedded App SDK の DiscordSDK.channelId。
+
 ## 移行と安全性
 - 現行の保存単位で競合頻度と応答時間を計測し、分割の必要性を判断。Activityの再送、古いボタン、別サーバー操作、脱退後の権限も確認する。
 - D-01の決定後、旧番号から新IDへの対応表、変換例、欠損時の扱い、戻し方を記入。既存データの引継ぎ可否は未決。
