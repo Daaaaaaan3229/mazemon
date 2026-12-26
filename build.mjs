@@ -10,3 +10,6 @@ await mkdir('dist/design',{recursive:true})
 const template=await readFile('design.html','utf8')
 await writeFile('dist/design/index.html',template.replace('/*DOCUMENTS*/',()=>JSON.stringify(docs).replaceAll('<','\\u003c')))
 await copyFile('docs/foxes.webp','dist/design/foxes.webp')
+
+await mkdir('dist/design/types',{recursive:true})
+await copyFile('types.html','dist/design/types/index.html')
