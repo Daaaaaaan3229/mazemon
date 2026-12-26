@@ -1,0 +1,59 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>まぜもん｜属性相性表</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1010px;padding:16px;background:#10192c;color:#eaf1ff;font:15px/1.6 system-ui}header,nav,.controls{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:24px;margin:0}a,small{color:#93e7ce}section{background:#1c2c48;border-radius:16px;padding:14px;margin:12px 0}select,button{font:600 16px system-ui;color:white;background:#30466a;padding:9px;border:1px solid #526589;border-radius:9px;cursor:pointer}select{display:block;width:100%}label{flex:1}b{color:#ffdc95}p{margin:8px 0}#res{font-size:19px}#scroll{background:white;overflow:auto;border-radius:10px;max-height:72dvh}table{border-spacing:0;width:100%;table-layout:fixed;color:#192739;text-align:center;font-weight:bold;line-height:1}th,td{padding:0;height:clamp(24px,3.7vw,39px);cursor:pointer;border-right:1px solid #d9dfe7;border-bottom:1px solid #d9dfe7}th{position:sticky;left:0;z-index:1}thead th{top:0;z-index:2}thead th:first-child{z-index:3}tr:nth-child(even){background:#f3f6fa}.big{min-width:875px}.big td,.big th{height:35px;font-size:17px}.row,.col{background:#def3ed}.hit{box-shadow:inset 0 0 0 2px #037660;background:#bbf6df}.up{color:#d63345}.down{color:#986300}.zero{color:#33355f}nav{font-size:14px;margin:8px 0}#summary{font-size:14px;overflow-wrap:anywhere}summary{cursor:pointer}details{margin-top:10px}button{font-size:14px}input{accent-color:#8fedd0}label:has(input){display:block;margin:10px 0}#legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}#legend span{white-space:nowrap}
+@media(max-width:680px){body{padding:10px}table{font-size:3vw}th,td{height:3.83vw}#legend{gap:7px}h1{font-size:21px}section{padding:11px}}
+</style>
+<header><div><small>まぜもん　/　相性案 01</small><h1>24属性 相性表</h1></div><button id="save">画像を開く</button></header>
+<section><div class="controls"><label>技<select id="atk"></select></label>→<label>防御①<select id="def"></select></label><label>防御②<select id="sub"></select></label></div>
+<label><input type="checkbox" id="match"> 技が攻撃側の属性と一致（×1.2）</label>
+<div id="res" aria-live="polite"></div><div id="summary"></div></section>
+<nav>↓ 行が技　→ 列が防御側<button id="zoom">拡大する</button></nav>
+<p id="legend"><span style="color:#ff8895">● 弱点 2倍</span><span style="color:#ffd380">▲ 半減 0.5倍</span><span>× 無効</span><span>空欄 等倍</span></p>
+<div id="scroll"><table id="grid" aria-label="技と防御側の単属性相性表"></table></div>
+<p>マスをタップすると技と防御①を選べます。防御②はそのまま残ります。同じ属性の重複時は単属性として計算します。</p>
+<details><summary>計算方法と設計意図</summary><p>相性は検討案。防御属性が2つなら倍率を掛け合わせ、弱点と半減は相殺、無効を含むと0倍。攻撃側のどちらかの属性と一致したら最後に1.2倍を一度だけ掛けます。</p><p>雷は地面に逃げ、毒は肉体のない霊に効かず、音は砂に吸収される想定です。光と闇は互いに弱点で、自属性を半減。ほかの同属性対決は等倍です。</p></details>
+<p><a href="/design/#02-roster.md">設計書に戻る</a></p>
+<script>
+const types=[...'火水風雷地氷光闇獣龍蟲鰭禽霊妖星鬼夢晶砂毒音気鉄'], matrix=[[1,0.5,1,1,1,2,1,1,1,0.5,2,0.5,1,1,1,1,1,1,1,1,1,1,1,2],[2,1,1,0.5,2,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,2,0.5,1,1,1],[1,1,1,1,1,0.5,1,1,1,1,1,1,0.5,1,1,1,1,0.5,1,2,2,2,1,1],[1,2,1,1,0,1,1,1,1,1,1,2,2,1,1,1,1,1,0.5,0.5,1,1,1,1],[1,0.5,1,2,1,1,1,1,1,1,1,0.5,1,1,1,0.5,1,1,2,1,1,1,1,2],[0.5,2,2,1,1,1,1,1,1,2,1,1,1,1,1,1,0.5,1,1,1,1,1,0.5,1],[1,1,1,1,1,1,0.5,2,1,1,1,1,1,2,2,1,1,1,0.5,1,0.5,1,1,1],[1,1,1,1,1,1,2,0.5,1,1,1,1,1,1,1,2,1,2,1,1,1,1,0.5,0.5],[1,1,1,1,1,1,1,1,1,0.5,2,2,0.5,1,2,1,1,0.5,1,1,1,1,1,1],[2,1,1,1,1,0.5,1,1,2,1,1,1,1,1,0.5,0.5,2,1,1,1,1,1,1,1],[0.5,1,1,1,1,1,1,1,0.5,1,1,1,0.5,1,2,1,1,2,1,1,1,1,2,1],[2,1,1,0.5,2,1,1,1,0.5,1,1,1,1,1,1,1,1,1,1,2,0.5,1,1,1],[1,1,2,0.5,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,0.5,1,1,1,0.5],[1,1,1,1,1,1,0.5,1,1,1,1,1,1,1,1,1,2,1,0.5,1,2,0.5,2,1],[1,1,1,1,1,1,0.5,1,0.5,2,0.5,1,1,1,1,1,2,1,1,1,1,2,1,1],[1,1,1,1,2,1,1,0.5,1,2,1,1,1,1,1,1,1,0.5,1,1,1,1,2,0.5],[1,1,1,1,1,2,1,1,1,0.5,1,1,1,0.5,0.5,1,1,1,2,1,1,1,1,2],[1,1,2,1,1,1,1,0.5,2,1,0.5,1,1,1,1,2,1,1,1,1,1,0.5,1,1],[1,1,1,2,0.5,1,2,1,1,1,1,1,1,2,1,1,0.5,1,1,1,1,0.5,1,1],[1,0.5,0.5,2,1,1,1,1,1,1,1,0.5,2,1,1,1,1,1,1,1,1,2,1,1],[1,2,0.5,1,1,1,2,1,1,1,1,2,1,0,1,1,1,1,1,1,1,1,0.5,1],[1,1,0.5,1,1,1,1,1,1,1,1,1,1,2,0.5,1,1,2,2,0,1,1,1,1],[1,1,1,1,1,2,1,2,1,1,0.5,1,1,0.5,1,0.5,1,1,1,1,2,1,1,1],[0.5,1,1,1,0.5,1,1,2,1,1,1,1,2,1,1,2,0.5,1,1,1,1,1,1,1]]
+const colors='ff9784 88cbff 94e4c4 ffda69 d9ae88 a4e9ff ffeead b7a7d7 efb67d a69aff b8da75 5adbd6 d4e7f9 bfbdea ffaeca b2c8ff ff938c e6b5ff 9fe5fa ebd28f cfa0e3 ffafdf ffbe84 b3c4cf'.split(' ').map(c=>'#'+c)
+const $=s=>document.getElementById(s), [atk,def,sub,match,grid]=['atk','def','sub','match','grid'].map($)
+for(const el of [atk,def,sub]){
+ if(el===sub)el.add(new Option('なし',-1))
+ types.forEach((t,i)=>el.add(new Option(t,i)))
+ el.onchange=refresh
+}
+def.value=5;match.onchange=refresh
+const icon=v=>v===2?'●':v===.5?'▲':v===0?'×':''
+const head=i=>'<th style="background:'+colors[i]+'">'+types[i]+'</th>'
+grid.innerHTML='<thead><tr><th style="background:#dbe4ef">↘</th>'+types.map((_,i)=>head(i)).join('')+'</tr></thead><tbody>'+matrix.map((row,i)=>'<tr>'+head(i)+row.map((v,j)=>'<td title="'+types[i]+' → '+types[j]+' '+v+'倍" class="'+(v===2?'up':v===.5?'down':v===0?'zero':'')+'">'+icon(v)+'</td>').join('')+'</tr>').join('')+'</tbody>'
+function refresh(){
+ const a=+atk.value,d=+def.value
+ if(+sub.value===d)sub.value=-1
+ const b=+sub.value
+ const values=matrix.map(row=>row[d]*(b<0?1:row[b])),v=values[a],t=+(v*(match.checked?1.2:1)).toFixed(2)
+ $('res').innerHTML=types[a]+' → '+types[d]+(b<0?'':'・'+types[b])+'　<b>'+t+'倍</b>'
+ $('summary').innerHTML='<small>'+matrix[a][d]+'倍'+(b<0?'':' × '+matrix[a][b])+(match.checked?' × 1.2':'')+'</small><br>'+[4,2,.5,.25,0].map(k=>{let s=types.filter((_,i)=>values[i]===k).join('・');return s?k+'倍　'+s:''}).filter(Boolean).join('<br>')+'<br><small>一覧は防御側の相性のみ</small>'
+ for(let row of grid.rows)for(let c of row.cells){
+ let r=row.rowIndex===a+1,k=[d+1,b<0?-1:b+1].includes(c.cellIndex)
+ c.classList.toggle('row',r);c.classList.toggle('col',k);c.classList.toggle('hit',r&&k||!c.cellIndex&&r||!row.rowIndex&&k)
+ }
+}
+grid.onclick=e=>{let c=e.target.closest('td,th');if(!c)return;let r=c.parentNode.rowIndex;if(r)atk.value=r-1;if(c.cellIndex)def.value=c.cellIndex-1;refresh()}
+$('zoom').onclick=e=>e.target.textContent=grid.classList.toggle('big')?'全体表示':'拡大する'
+refresh()
+$('save').onclick=()=>{
+ const cv=document.createElement('canvas');cv.width=1560;cv.height=1700;const ctx=cv.getContext('2d')
+ function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ function label(s,x,y,c,size=32){ctx.fillStyle=c;ctx.font='bold '+size+'px sans-serif';ctx.fillText(s,x,y)}
+ rect(0,0,1560,1700,'#10192c');label('まぜもん　24属性 相性表　／　案 01',32,65,'white',44)
+ label('↓ 技の属性　　　→ 防御側の属性',32,128,'#88efd5')
+ label('● 2倍　 ▲ 0.5倍　 × 無効　 空欄 等倍',800,128,'white')
+ ctx.textAlign='center';ctx.textBaseline='middle'
+ for(let i=-1;i<24;i++)for(let j=-1;j<24;j++){
+ let x=90+60*j,y=218+60*i,h=i<0||j<0,v=h?1:matrix[i][j]
+ rect(x,y,59,59,h?colors[Math.max(i,j)]||'#dbe4ef':i%2?'#f0f4fa':'white')
+ label(h?types[Math.max(i,j)]||'↘':icon(v),x+30,y+30,v===2?'#d63345':v===.5?'#986300':'#152640')
+ }
+ let img=$('png');if(!img){img=document.createElement('img');img.id='png';img.style.width='100%';$('scroll').before(img)}img.src=cv.toDataURL();img.scrollIntoView()
+}
+</script></html>
