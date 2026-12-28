@@ -34,7 +34,7 @@ function refresh(){
  if(+sub.value===d)sub.value=-1
  const b=+sub.value
  const values=matrix.map(row=>row[d]*(b<0?1:row[b])),v=values[a],t=+(v*(match.checked?1.2:1)).toFixed(2)
- const message=v===0?'通じない！':v<1?'耐えられた！':v>1?'弱点をついた！':''
+ const message=v===4?'弱点を見事についた！':v===0.25?'ほとんど効かない！':v===0?'通じない！':v<1?'耐えられた！':v>1?'弱点をついた！':''
  $('res').innerHTML=types[a]+' → '+types[d]+(b<0?'':'・'+types[b])+'　<b>'+t+'倍</b>'+(message?'<br>'+message:'')
  $('summary').innerHTML='<small>'+matrix[a][d]+'倍'+(b<0?'':' × '+matrix[a][b])+(match.checked?' × 1.2':'')+'</small><br>'+[4,2,.5,.25,0].map(k=>{let s=types.filter((_,i)=>values[i]===k).join('・');return s?k+'倍　'+s:''}).filter(Boolean).join('<br>')+'<br><small>一覧は防御側の相性のみ</small>'
  const list=(r,k)=>types.filter((_,i)=>r[i]===k).join('・')||'なし'
