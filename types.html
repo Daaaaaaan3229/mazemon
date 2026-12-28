@@ -4,14 +4,14 @@
 @media(max-width:680px){body{padding:10px}table{font-size:3vw}th,td{height:3.83vw}#legend{gap:7px}h1{font-size:21px}section{padding:11px}}
 </style>
 <header><div><small>まぜもん　/　相性の比較</small><h1>24属性 相性表</h1></div><button id="save">画像を開く</button></header>
-<nav><select id="version" aria-label="比較する相性案"><option value="2">案02　属性ごとに得意分野を設定</option><option value="1">案01　均等配分</option></select></nav><section><div class="controls"><label>技<select id="atk"></select></label>→<label>防御①<select id="def"></select></label><label>防御②<select id="sub"></select></label></div>
+<nav><select id="version" aria-label="比較する相性案"><option value="2">採用版（第2案）</option><option value="1">旧案（均等配分）</option></select></nav><section><div class="controls"><label>技<select id="atk"></select></label>→<label>防御①<select id="def"></select></label><label>防御②<select id="sub"></select></label></div>
 <label><input type="checkbox" id="match"> 技が攻撃側の属性と一致（×1.2）</label>
 <div id="res" aria-live="polite"></div><div id="summary"></div></section>
 <nav>↓ 行が技　→ 列が防御側<button id="zoom">拡大する</button></nav>
 <p id="legend"><span style="color:#ff8895">● 2倍</span><span style="color:#ffd380">▲ 半減 0.5倍</span><span>× 無効</span><span>空欄 等倍</span></p>
 <div id="scroll"><table id="grid" aria-label="技と防御側の単属性相性表"></table></div>
 <p>マスをタップすると技と防御①を選べます。防御②はそのまま残ります。同じ属性の重複時は単属性として計算します。</p>
-<details><summary>計算方法と設計意図</summary><p>相性は検討案。防御属性が2つなら倍率を掛け合わせ、弱点と半減は相殺、無効を含むと0倍。攻撃側のどちらかの属性と一致したら最後に1.2倍を一度だけ掛けます。</p><p>案02では、龍は等倍以上で通しやすく、星は有利・不利が多い設計です。無効は雷→地、毒→霊、音→砂、獣→霊の4通り。直接触れられない霊に獣の牙がすり抜けるイメージです。</p></details>
+<details><summary>計算方法と設計意図</summary><p>防御属性が2つなら倍率を掛け合わせ、弱点と半減は相殺、無効を含むと0倍。攻撃側のどちらかの属性と一致したら最後に1.2倍を一度だけ掛けます。</p><p>採用版では、龍は等倍以上で通しやすく、星は有利・不利が多い設計です。無効は雷→地、毒→霊、音→砂、獣→霊の4通り。直接触れられない霊に獣の牙がすり抜けるイメージです。</p></details>
 <p><a href="/design/#02-roster.md">設計書に戻る</a></p>
 <script>
 const types=[...'火水風雷地氷光闇獣龍蟲鰭禽霊妖星鬼夢晶砂毒音気鉄'], first=[[1,0.5,1,1,1,2,1,1,1,0.5,2,0.5,1,1,1,1,1,1,1,1,1,1,1,2],[2,1,1,0.5,2,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,2,0.5,1,1,1],[1,1,1,1,1,0.5,1,1,1,1,1,1,0.5,1,1,1,1,0.5,1,2,2,2,1,1],[1,2,1,1,0,1,1,1,1,1,1,2,2,1,1,1,1,1,0.5,0.5,1,1,1,1],[1,0.5,1,2,1,1,1,1,1,1,1,0.5,1,1,1,0.5,1,1,2,1,1,1,1,2],[0.5,2,2,1,1,1,1,1,1,2,1,1,1,1,1,1,0.5,1,1,1,1,1,0.5,1],[1,1,1,1,1,1,0.5,2,1,1,1,1,1,2,2,1,1,1,0.5,1,0.5,1,1,1],[1,1,1,1,1,1,2,0.5,1,1,1,1,1,1,1,2,1,2,1,1,1,1,0.5,0.5],[1,1,1,1,1,1,1,1,1,0.5,2,2,0.5,1,2,1,1,0.5,1,1,1,1,1,1],[2,1,1,1,1,0.5,1,1,2,1,1,1,1,1,0.5,0.5,2,1,1,1,1,1,1,1],[0.5,1,1,1,1,1,1,1,0.5,1,1,1,0.5,1,2,1,1,2,1,1,1,1,2,1],[2,1,1,0.5,2,1,1,1,0.5,1,1,1,1,1,1,1,1,1,1,2,0.5,1,1,1],[1,1,2,0.5,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,0.5,1,1,1,0.5],[1,1,1,1,1,1,0.5,1,1,1,1,1,1,1,1,1,2,1,0.5,1,2,0.5,2,1],[1,1,1,1,1,1,0.5,1,0.5,2,0.5,1,1,1,1,1,2,1,1,1,1,2,1,1],[1,1,1,1,2,1,1,0.5,1,2,1,1,1,1,1,1,1,0.5,1,1,1,1,2,0.5],[1,1,1,1,1,2,1,1,1,0.5,1,1,1,0.5,0.5,1,1,1,2,1,1,1,1,2],[1,1,2,1,1,1,1,0.5,2,1,0.5,1,1,1,1,2,1,1,1,1,1,0.5,1,1],[1,1,1,2,0.5,1,2,1,1,1,1,1,1,2,1,1,0.5,1,1,1,1,0.5,1,1],[1,0.5,0.5,2,1,1,1,1,1,1,1,0.5,2,1,1,1,1,1,1,1,1,2,1,1],[1,2,0.5,1,1,1,2,1,1,1,1,2,1,0,1,1,1,1,1,1,1,1,0.5,1],[1,1,0.5,1,1,1,1,1,1,1,1,1,1,2,0.5,1,1,2,2,0,1,1,1,1],[1,1,1,1,1,2,1,2,1,1,0.5,1,1,0.5,1,0.5,1,1,1,1,2,1,1,1],[0.5,1,1,1,0.5,1,1,2,1,1,1,1,2,1,1,2,0.5,1,1,1,1,1,1,1]]
@@ -34,7 +34,8 @@ function refresh(){
  if(+sub.value===d)sub.value=-1
  const b=+sub.value
  const values=matrix.map(row=>row[d]*(b<0?1:row[b])),v=values[a],t=+(v*(match.checked?1.2:1)).toFixed(2)
- $('res').innerHTML=types[a]+' → '+types[d]+(b<0?'':'・'+types[b])+'　<b>'+t+'倍</b>'
+ const message=v===0?'通じない！':v<1?'耐えられた！':v>1?'弱点をついた！':''
+ $('res').innerHTML=types[a]+' → '+types[d]+(b<0?'':'・'+types[b])+'　<b>'+t+'倍</b>'+(message?'<br>'+message:'')
  $('summary').innerHTML='<small>'+matrix[a][d]+'倍'+(b<0?'':' × '+matrix[a][b])+(match.checked?' × 1.2':'')+'</small><br>'+[4,2,.5,.25,0].map(k=>{let s=types.filter((_,i)=>values[i]===k).join('・');return s?k+'倍　'+s:''}).filter(Boolean).join('<br>')+'<br><small>一覧は防御側の相性のみ</small>'
  const list=(r,k)=>types.filter((_,i)=>r[i]===k).join('・')||'なし'
  const changed=matrix[a].map((k,i)=>k!==first[a][i]?types[i]+' '+first[a][i]+'→'+k+'倍':'').filter(Boolean)
@@ -52,7 +53,7 @@ $('save').onclick=()=>{
  const cv=document.createElement('canvas');cv.width=1560;cv.height=1700;const ctx=cv.getContext('2d')
  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
  function label(s,x,y,c,size=32){ctx.fillStyle=c;ctx.font='bold '+size+'px sans-serif';ctx.fillText(s,x,y)}
- rect(0,0,1560,1700,'#10192c');label('まぜもん　24属性 相性表　／　案 0'+$('version').value,32,65,'white',44)
+ rect(0,0,1560,1700,'#10192c');label('まぜもん　24属性 相性表　／　'+(matrix===second?'採用版':'旧案'),32,65,'white',44)
  label('↓ 技の属性　　　→ 防御側の属性',32,128,'#88efd5')
  label('● 2倍　 ▲ 0.5倍　 × 無効　 空欄 等倍',800,128,'white')
  ctx.textAlign='center';ctx.textBaseline='middle'
