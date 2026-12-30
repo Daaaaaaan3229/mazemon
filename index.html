@@ -13,7 +13,7 @@
  const order=names.map((_,i)=>i).sort((a,b)=>speed[names[b]]-speed[names[a]])
  const tests=['いつでも','敵が2体','味方HP半分以下','自分HP半分以下','印の敵がいる','赤信号 ON','青信号 ON','奇数ターン','偶数ターン','敵が大技を準備','自分MP 4以上']
  const targets=['弱った敵','HPが多い敵','印の敵','星喰い','月蝙蝠','弱った味方','自分']
- const moves=['攻撃 22','強打 42 · MP3','連携斬 18／印あり 58 · MP2','回復 42 · MP3']
+ const moves=['攻撃 22','強打 42 · MP3','連携斬 18／味方の命中後 58 · MP2','回復 42 · MP3']
  const effects=['追加なし','敵に印','赤 ON','青 ON','信号を消す']
  const initial=()=>[[[1,0,0,1],[0,0,0,2]],[[4,2,2,0],[5,0,1,0]],[[9,1,1,3],[0,0,0,0]],[[2,5,3,0],[0,0,0,0]]]
  const status="やけど|MPを消費するたびに熱がたまり、3回目に最大HPの15%を失って解除\nまひ|固定特性3つのうちランダムに1つが一時停止\n毒|毎ターン最大HPの5%を失う\n凍結|行動できないが被ダメージ半減\n睡眠|行動できないが毎ターンHP・MPが回復。被弾で解除\n混乱|使用技はそのまま、対象がランダムに変わる\n封印|最後に使った技を一時使用不可\n呪い|受ける回復量が半減\n暗闇|命中率が30%低下\n恐怖|攻撃と魔力が低下\nストレートネック|直前の単体攻撃と違う敵を狙うと、その単体攻撃の威力が30%低下。初撃と同じ敵への攻撃は通常威力\n寝不足|毎ターン素早さが10%ずつ低下。最大50%\n眼精疲労|敵の残りHPを使う命令条件が判定できない\n花粉症|一定確率でくしゃみが出て全体技が単体技になる\nぎっくり腰|物理技の威力が高いほど反動ダメージが増える\n炎上|敵から集中的に狙われる\nラグ持ち|行動決定から実行まで1ターン遅れる\n承認欲求|自分が敵を倒すと全能力上昇、味方が倒すと全能力低下\nパニック|攻撃技しか使えない\n一目惚れ|惚れた敵を攻撃できない\n嫉妬|味方に付く強化を一定確率で横取り\nかまってちゃん|味方の単体回復・支援を自分に引き寄せる\nギャンブル中毒|技の威力が50〜180%で変動\nリピート中毒|同じ技を連続使用するほど威力とMP消費が増える\n分離|付与されたエッセンスの効果をすべて一時停止\nごちゃまぜ|技の間でエッセンスが一時的に入れ替わる\n命令混戦|命令カードの優先順位が逆転。最後の予備の通常攻撃は固定\n繊細|被ダメージごとに強化効果を1つ失う\n蛙化|一目惚れの相手が失望を招く行動をすると、その相手だけを狙い攻撃力が大幅上昇\n金欠|現在MPの半分を一時的に差し押さえる。2ターン後か解除時に返還\n自分語り|次の技の前にしゃべりすぎてMPを3失い、解除。MPは0未満にならず、残ったMPで命令を判定\n通信制限|2ターンだけ技の使用枠が合計1回になる。使い切ると通常攻撃のみ\n塩対応|次に味方から受ける強化を1回拒否。回復は受け取れる。最長2ターン\nメンヘラ|次の行動までに味方から回復か支援を受ければ解除。届かなければその行動の技威力が半減して解除\n社畜|行動後に残業で通常攻撃を1回追加。次ターンは行動できず、最大HPの10%の過労ダメージを受けて解除\n動揺|次の命令判定だけ自分のHP割合を実際より30ポイント低く見積もる。実HPは変わらない\n黒歴史|付与時に直前の技を記録。2ターン以内にもう一度使うと恥ずかしさで自分の強化が全て消え、解除".split('\n').map(s=>s.split('|'))
@@ -28,10 +28,10 @@
 const weapons=[
  {name:'⚪ 鉄の剣',base:6},
  {name:'🟢 鋼の剣',base:8},
- {name:'🔵 狩人の弓',base:8,id:'照準',when:'印の敵',bonus:.2},
+ {name:'🔵 狩人の弓',base:8,id:'照準',when:'敵HP80%以上',bonus:.2},
  {name:'🟣 朝焼けの槍',base:9,id:'暁光',when:'奇数ターン',bonus:.15},
  {name:'🔴 月光の短剣',base:10,id:'夜襲',when:'偶数ターン',bonus:.25},
- {name:'🟡 双星の刃',base:10,id:'残光',when:'印の敵',follow:.3}
+ {name:'🟡 双星の刃',base:10,id:'残光',when:'同ターンに味方が命中済みの敵',follow:.3}
 ]
 function craft(kind,random=Math.random){
  return {kind,q:1+Math.floor(random()*100),level:0}
@@ -46,7 +46,7 @@ function strike(base,gear,ctx,rules=[],secondary=false){
  const seen=new Set()
  if(!secondary)for(const rule of [item,...rules]){
   if(!rule?.id||seen.has(rule.id))continue
-  if(!(rule.when==='印の敵'?ctx.marked:rule.when==='奇数ターン'?ctx.turn%2:rule.when==='偶数ターン'?!(ctx.turn%2):false))continue
+  if(!(rule.when==='敵HP80%以上'?ctx.hp>=ctx.maxHp*.8:rule.when==='同ターンに味方が命中済みの敵'?ctx.linked&&!ctx.used:rule.when==='奇数ターン'?ctx.turn%2:rule.when==='偶数ターン'?!(ctx.turn%2):false))continue
   seen.add(rule.id)
   bonus+=rule.bonus||0
   follow=Math.max(follow,rule.follow||0)
@@ -62,9 +62,10 @@ function gearPanel(){
  (g?'<p>品質 '+g.q+' ／ 強化 ＋'+g.level+' ／ 攻撃 ＋'+stat(w.base,g.q,g.level).toFixed(2)+'<br>'+(w.id?w.id+' · '+w.when+(w.follow?'に30%追撃':'で威力＋'+Math.round(w.bonus*100)+'%'):'固有効果なし')+'</p>'+btn('max','＋30を試す')+btn('off','外す'):'')+'</details>'
 }
  function run(){
- let hp=[100,100,100,100],mp=[8,8,8,8],enemy=[410,90],mark=-1,signal=0,out='',turn=0
+ let hp=[100,100,100,100],mp=[8,8,8,8],maxHp=[410,90],enemy=maxHp.slice(),mark=-1,signal=0,out='',turn=0
  const low=a=>a.reduce((m,h,i)=>h>0&&(m<0||h<a[m]||(h===a[m]&&a===hp&&speed[names[i]]>speed[names[m]]))?i:m,-1)
  for(turn=1;turn<=6&&low(hp)>=0&&low(enemy)>=0;turn++){
+ const hits=enemy.map(()=>new Set()), used=new Set()
  out+='<h3>TURN '+turn+(turn%2===0?'　⚠ 大技準備':'')+'</h3>'
  for(const u of order){if(low(enemy)<0)break;
  if(!hp[u])continue
@@ -75,10 +76,13 @@ function gearPanel(){
  let why=!check[c]||!check[c2]?'条件外':cost>mp[u]?'MP不足':!(heal?hp:enemy)[j]?'対象なし':''
  if(why){skipped.push((i+1)+' '+why);continue}
  mp[u]-=cost
- let val=[22,42,j===mark?58:18,42][m]
+ const linked=!heal&&hits[j].size>Number(hits[j].has(u))
+ let val=[22,42,linked?58:18,42][m]
  if(heal)hp[j]=Math.min(100,hp[j]+val)
  else {
- const hit=strike(val,samples[u],{hp:enemy[j],turn,marked:mark===j})
+ const hit=strike(val,samples[u],{hp:enemy[j],maxHp:maxHp[j],turn,linked,used:used.has(u)})
+ if(hit.hit>0)hits[j].add(u)
+ if(hit.extra)used.add(u)
  val=hit.hit
  enemy[j]=Math.max(0,enemy[j]-val-hit.extra)
  if(samples[u])out+='<small>'+names[u]+' · '+weapons[samples[u].kind].name+' '+hit.labels.filter(l=>l!=='残光'||hit.extra).join('・')+(hit.extra?' 追撃 −'+hit.extra:'')+'</small>'
@@ -104,7 +108,7 @@ function render(){
  root.innerHTML='<style>*{box-sizing:border-box}section{font:14px/1.6 system-ui;padding:14px 12px 36px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:4px}nav button{flex:1}h2,h3,p{margin:8px 0}small{display:block;color:#acbfd8;font-size:12px;margin:5px 0}article,details{padding:12px;border:1px solid #354668;background:#1b2942;border-radius:16px;margin:10px 0}b,h3{color:#ffda90}button,select{font:inherit;color:white;background:#314565;border:none;border-radius:10px;min-height:42px;padding:7px;cursor:pointer;margin:2px}select{font-size:16px;width:100%;background:#0f192d;margin:3px 0}button.on{background:#92efcb;color:#102c2c;font-weight:bold}aside{display:grid;grid-template-columns:1fr 1fr;gap:5px}aside>*{min-width:0}summary{cursor:pointer;font-weight:bold}p{border-bottom:1px solid #314260;padding-bottom:7px}footer{position:sticky;bottom:0;background:#10182b;padding:6px 0}footer button{width:100%}</style><section><header><h2>⚔ 作戦研究所</h2>'+btn('x','閉じる')+'</header><small>試作パーティー専用 · '+(draft?'この画面のみ':'端末内に自動保存')+' · 本編への影響なし</small><nav>'+['命令','試合ログ','状態異常'].map((s,i)=>btn('t'+i,s,tab===i)).join('')+'</nav>'+
  (tab===0?'<p>上から順に、条件を満たす最初の1枚を実行。全て見送ると通常攻撃。</p><aside>'+names.map((s,i)=>btn('u'+i,s+' · 速'+speed[s],i===unit)).join('')+'</aside>'+
  gearPanel()+rows.map(([c,t,m,e,c2=0],i)=>'<article><header><b>命令 '+(i+1)+'</b><span>'+(i?btn('a'+i,'↑'):'')+(i<rows.length-1?btn('b'+i,'↓'):'')+btn('d'+i,'削除')+'</span></header>もし'+sel(i,0,tests,c)+sel(i,4,tests.map((s,j)=>j?'かつ '+s:'＋ 条件を追加（任意）'),c2)+'技'+sel(i,2,moves,m)+'<aside><span>対象'+sel(i,1,m===3?targets.slice(5):targets.slice(0,5),m===3?t-5:t)+'</span><span>行動後'+sel(i,3,m===3?effects.filter((_,j)=>j!==1):effects,m===3&&e?e-1:e)+'</span></aside></article>').join('')+(rows.length<6?btn('add','＋ 命令を追加'):'')+
- '<details><summary>練習ルール・連携のコツ</summary>味方は素早さ順に行動。表示位置は影響しません。味方のHPが同じなら速い方を優先。各HP100、MP8。印はそのターンの終了まで、赤と青は切り替えるまで継続。信号はチーム共通で同時に1色。印の敵に連携斬を使うと威力58。敵は星喰いと月蝙蝠。偶数ターンは星喰いの全体攻撃。6ターン以内に倒そう。<br>'+btn('reset','全員の命令を初期化')+'</details>'
+ '<details><summary>練習ルール・連携のコツ</summary>味方は素早さ順に行動。表示位置は影響しません。味方のHPが同じなら速い方を優先。各HP100、MP8。印はそのターンの終了まで、赤と青は切り替えるまで継続。信号はチーム共通で同時に1色。同じターンに別の味方が攻撃を当てた敵には連携斬の威力が18から58に上昇。残光も同じ条件で各装備者がターン1回追撃。敵は星喰いと月蝙蝠。偶数ターンは星喰いの全体攻撃。6ターン以内に倒そう。<br>'+btn('reset','全員の命令を初期化')+'</details>'
  :tab===1?report||'<p>模擬戦を始めると、各命令の判定と結果が表示されます。</p>':'<p>複数付与OK・合成なし。模擬戦には未適用です。</p><h3>採用済み 37種</h3><h3>追加の8種</h3><small>個人メモ　残す '+status.filter((_,i)=>i>=29&&choice[i]===1).length+' ／ 外す '+status.filter((_,i)=>i>=29&&choice[i]===2).length+'</small>'+status.slice(29).map((_,i)=>item(i+29)).join('')+'<h3>基本の29種</h3><small>以下の選択は個人の比較メモです。</small>'+groups.map((g,i)=>'<details data-g="'+i+'"><summary>'+g.map(j=>status[j][0]).join('・')+'</summary>'+g.map(item).join('')+'</details>').join('')+'<h3>その他の採用済み効果</h3>'+status.slice(0,29).map((_,i)=>groups.flat().includes(i)?'':item(i)).join('')+'<h3>選択メモ（採用済み37種）</h3><textarea readonly style="width:100%;height:120px">'+['保留','残す','外す'].map((t,k)=>t+'　'+status.filter((_,i)=>(choice[i]||0)===k).map(s=>s[0]).join('、')).join('\n')+'</textarea>')+
  (tab===2?'':'<footer>'+btn('run','▶ 模擬戦を実行',true)+'</footer>')+'</section>'
 }
