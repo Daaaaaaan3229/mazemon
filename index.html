@@ -1,7 +1,7 @@
 <!doctype html><html lang="ja"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>星渡り牧場</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#283958,#0e1321 75%);min-height:100vh;color:#eef6ff;font:15px/1.75 system-ui}main{max-width:680px;margin:auto;padding:24px 15px}small{color:#9ce4cc;letter-spacing:2px}h1{margin:4px 0 18px}section,article{background:#1c263c;border:1px solid #384761;border-radius:17px;padding:17px;margin:12px 0;white-space:pre-line}article{background:#111a2d;text-align:center;margin:6px 0;padding:12px}button{font:inherit;font-weight:600;color:inherit;background:#344563;border:0;border-radius:10px;cursor:pointer;padding:9px 14px;margin:4px 3px}button:hover{filter:brightness(1.23)}.on{background:#97ebc9;color:#14312e}b{color:#ffda93}aside{color:#ffda93;white-space:pre-line}div{display:grid;grid-template-columns:1fr 1fr;gap:6px}strong{font-size:28px}nav{text-align:center}button:disabled{opacity:.5}
-</style><main>牧場に接続中…</main><script src="/ui.js"></script><center><button id="training">⚔ 命令カード・連携を試す</button></center>
+</style><main>牧場に接続中…</main><script src="/ui.js"></script><center><button id="training">⚔ 命令カード・装備を試す</button></center>
 <dialog id="arena" style="padding:0;border:0;width:100%;max-width:640px;max-height:96dvh;background:#10182b;color:white;border-radius:20px"></dialog>
 <script>
 (()=>{
@@ -24,6 +24,43 @@
  function save(){report='';try{localStorage.setItem(key,JSON.stringify({team,choice}));draft=false}catch{draft=true}}
  const btn=(a,t,on=false)=>'<button data-a="'+a+'" class="'+(on?'on':'')+'">'+t+'</button>'
  function sel(i,k,list,v){return '<select aria-label="'+['条件','対象','行動','連携','追加条件'][k]+'" data-i="'+i+'" data-k="'+k+'">'+list.map((s,j)=>'<option value="'+j+'" '+(j===v?'selected':'')+'>'+s+'</option>').join('')+'</select>'}
+// equipment:start
+const weapons=[
+ {name:'⚪ 鉄の剣',base:6},
+ {name:'🟢 鋼の剣',base:8},
+ {name:'🔵 狩人の弓',base:8,id:'照準',when:'印の敵',bonus:.2},
+ {name:'🟣 朝焼けの槍',base:9,id:'暁光',when:'奇数ターン',bonus:.15},
+ {name:'🔴 月光の短剣',base:10,id:'夜襲',when:'偶数ターン',bonus:.25},
+ {name:'🟡 双星の刃',base:10,id:'残光',when:'印の敵',follow:.3}
+]
+function craft(kind,random=Math.random){
+ return {kind,q:1+Math.floor(random()*100),level:0}
+}
+function stat(base,q,level){
+ return base<=0?base:base*(450+q)*(100+2*level)/50000
+}
+function strike(base,gear,ctx,rules=[],secondary=false){
+ const item=gear&&weapons[gear.kind]
+ const attack=item?stat(item.base,gear.q,gear.level):0
+ let bonus=0,follow=0
+ const seen=new Set()
+ if(!secondary)for(const rule of [item,...rules]){
+  if(!rule?.id||seen.has(rule.id))continue
+  if(!(rule.when==='印の敵'?ctx.marked:rule.when==='奇数ターン'?ctx.turn%2:rule.when==='偶数ターン'?!(ctx.turn%2):false))continue
+  seen.add(rule.id)
+  bonus+=rule.bonus||0
+  follow=Math.max(follow,rule.follow||0)
+ }
+ const hit=Math.round((base+attack)*(1+bonus))
+ return {hit,extra:hit<ctx.hp?Math.round(hit*follow):0,labels:[...seen]}
+}
+// equipment:end
+const samples=[null,null,null,null]
+function gearPanel(){
+ const g=samples[unit],w=g&&weapons[g.kind]
+ return '<details data-g="gear"><summary>⚒ 試着工房　'+(w?w.name:'武器なし')+'</summary><small>練習用・保存なし。試作品を選ぶと新品を入手して持ち替えます。品質は1〜100。</small><aside>'+weapons.map((v,i)=>btn('g'+i,v.name)).join('')+'</aside>'+
+ (g?'<p>品質 '+g.q+' ／ 強化 ＋'+g.level+' ／ 攻撃 ＋'+stat(w.base,g.q,g.level).toFixed(2)+'<br>'+(w.id?w.id+' · '+w.when+(w.follow?'に30%追撃':'で威力＋'+Math.round(w.bonus*100)+'%'):'固有効果なし')+'</p>'+btn('max','＋30を試す')+btn('off','外す'):'')+'</details>'
+}
  function run(){
  let hp=[100,100,100,100],mp=[8,8,8,8],enemy=[410,90],mark=-1,signal=0,out='',turn=0
  const low=a=>a.reduce((m,h,i)=>h>0&&(m<0||h<a[m]||(h===a[m]&&a===hp&&speed[names[i]]>speed[names[m]]))?i:m,-1)
@@ -40,7 +77,12 @@
  mp[u]-=cost
  let val=[22,42,j===mark?58:18,42][m]
  if(heal)hp[j]=Math.min(100,hp[j]+val)
- else enemy[j]=Math.max(0,enemy[j]-val)
+ else {
+ const hit=strike(val,samples[u],{hp:enemy[j],turn,marked:mark===j})
+ val=hit.hit
+ enemy[j]=Math.max(0,enemy[j]-val-hit.extra)
+ if(samples[u])out+='<small>'+names[u]+' · '+weapons[samples[u].kind].name+' '+hit.labels.filter(l=>l!=='残光'||hit.extra).join('・')+(hit.extra?' 追撃 −'+hit.extra:'')+'</small>'
+ }
  if(e===1&&!heal)mark=enemy[j]?j:-1
  if(e>=2)signal=e===4?0:e
  out+='<p>'+names[u]+' <b>'+(i===team[u].length?'基本':'#'+(i+1))+'</b> '+moves[m].split(' ')[0]+' → '+(heal?names:foes)[j]+' '+(heal?'+':'−')+val+(e?' · '+effects[e]:'')+(skipped.length?'<small>見送り　'+skipped.join(' / ')+'</small>':'')+'</p>'
@@ -61,7 +103,7 @@ function render(){
  const item=i=>'<p><b>'+status[i][0]+'</b>　'+status[i][1]+'<br>'+['保留','残す','外す'].map((s,k)=>btn('v'+i+'-'+k,s,(choice[i]||0)===k)).join('')+'</p>'
  root.innerHTML='<style>*{box-sizing:border-box}section{font:14px/1.6 system-ui;padding:14px 12px 36px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:4px}nav button{flex:1}h2,h3,p{margin:8px 0}small{display:block;color:#acbfd8;font-size:12px;margin:5px 0}article,details{padding:12px;border:1px solid #354668;background:#1b2942;border-radius:16px;margin:10px 0}b,h3{color:#ffda90}button,select{font:inherit;color:white;background:#314565;border:none;border-radius:10px;min-height:42px;padding:7px;cursor:pointer;margin:2px}select{font-size:16px;width:100%;background:#0f192d;margin:3px 0}button.on{background:#92efcb;color:#102c2c;font-weight:bold}aside{display:grid;grid-template-columns:1fr 1fr;gap:5px}aside>*{min-width:0}summary{cursor:pointer;font-weight:bold}p{border-bottom:1px solid #314260;padding-bottom:7px}footer{position:sticky;bottom:0;background:#10182b;padding:6px 0}footer button{width:100%}</style><section><header><h2>⚔ 作戦研究所</h2>'+btn('x','閉じる')+'</header><small>試作パーティー専用 · '+(draft?'この画面のみ':'端末内に自動保存')+' · 本編への影響なし</small><nav>'+['命令','試合ログ','状態異常'].map((s,i)=>btn('t'+i,s,tab===i)).join('')+'</nav>'+
  (tab===0?'<p>上から順に、条件を満たす最初の1枚を実行。全て見送ると通常攻撃。</p><aside>'+names.map((s,i)=>btn('u'+i,s+' · 速'+speed[s],i===unit)).join('')+'</aside>'+
- rows.map(([c,t,m,e,c2=0],i)=>'<article><header><b>命令 '+(i+1)+'</b><span>'+(i?btn('a'+i,'↑'):'')+(i<rows.length-1?btn('b'+i,'↓'):'')+btn('d'+i,'削除')+'</span></header>もし'+sel(i,0,tests,c)+sel(i,4,tests.map((s,j)=>j?'かつ '+s:'＋ 条件を追加（任意）'),c2)+'技'+sel(i,2,moves,m)+'<aside><span>対象'+sel(i,1,m===3?targets.slice(5):targets.slice(0,5),m===3?t-5:t)+'</span><span>行動後'+sel(i,3,m===3?effects.filter((_,j)=>j!==1):effects,m===3&&e?e-1:e)+'</span></aside></article>').join('')+(rows.length<6?btn('add','＋ 命令を追加'):'')+
+ gearPanel()+rows.map(([c,t,m,e,c2=0],i)=>'<article><header><b>命令 '+(i+1)+'</b><span>'+(i?btn('a'+i,'↑'):'')+(i<rows.length-1?btn('b'+i,'↓'):'')+btn('d'+i,'削除')+'</span></header>もし'+sel(i,0,tests,c)+sel(i,4,tests.map((s,j)=>j?'かつ '+s:'＋ 条件を追加（任意）'),c2)+'技'+sel(i,2,moves,m)+'<aside><span>対象'+sel(i,1,m===3?targets.slice(5):targets.slice(0,5),m===3?t-5:t)+'</span><span>行動後'+sel(i,3,m===3?effects.filter((_,j)=>j!==1):effects,m===3&&e?e-1:e)+'</span></aside></article>').join('')+(rows.length<6?btn('add','＋ 命令を追加'):'')+
  '<details><summary>練習ルール・連携のコツ</summary>味方は素早さ順に行動。表示位置は影響しません。味方のHPが同じなら速い方を優先。各HP100、MP8。印はそのターンの終了まで、赤と青は切り替えるまで継続。信号はチーム共通で同時に1色。印の敵に連携斬を使うと威力58。敵は星喰いと月蝙蝠。偶数ターンは星喰いの全体攻撃。6ターン以内に倒そう。<br>'+btn('reset','全員の命令を初期化')+'</details>'
  :tab===1?report||'<p>模擬戦を始めると、各命令の判定と結果が表示されます。</p>':'<p>複数付与OK・合成なし。模擬戦には未適用です。</p><h3>採用済み 37種</h3><h3>追加の8種</h3><small>個人メモ　残す '+status.filter((_,i)=>i>=29&&choice[i]===1).length+' ／ 外す '+status.filter((_,i)=>i>=29&&choice[i]===2).length+'</small>'+status.slice(29).map((_,i)=>item(i+29)).join('')+'<h3>基本の29種</h3><small>以下の選択は個人の比較メモです。</small>'+groups.map((g,i)=>'<details data-g="'+i+'"><summary>'+g.map(j=>status[j][0]).join('・')+'</summary>'+g.map(item).join('')+'</details>').join('')+'<h3>その他の採用済み効果</h3>'+status.slice(0,29).map((_,i)=>groups.flat().includes(i)?'':item(i)).join('')+'<h3>選択メモ（採用済み37種）</h3><textarea readonly style="width:100%;height:120px">'+['保留','残す','外す'].map((t,k)=>t+'　'+status.filter((_,i)=>(choice[i]||0)===k).map(s=>s[0]).join('、')).join('\n')+'</textarea>')+
  (tab===2?'':'<footer>'+btn('run','▶ 模擬戦を実行',true)+'</footer>')+'</section>'
@@ -78,6 +120,11 @@ root.onclick=ev=>{
  let i=+a.slice(1),r=team[unit],top=box.scrollTop,opened=[...root.querySelectorAll('details[open]')].map(d=>d.dataset.g)
  if(a==='x'){box.close();return}
  if(a==='run'){report=run();tab=1;top=0}
+ else if(a[0]==='g'||a==='off'||a==='max'){
+ if(a==='max')samples[unit].level=30
+ else samples[unit]=a==='off'?null:craft(i)
+ report=''
+ }
  else if(a[0]==='t'){tab=i;top=0}
  else if(a[0]==='u')unit=i
  else if(a[0]==='v'){let [j,k]=a.slice(1).split('-');choice[j]=+k;try{localStorage.setItem(key,JSON.stringify({team,choice}))}catch{draft=true}}
