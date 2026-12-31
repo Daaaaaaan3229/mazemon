@@ -13,3 +13,10 @@ await copyFile('docs/foxes.webp','dist/design/foxes.webp')
 
 await mkdir('dist/design/types',{recursive:true})
 await copyFile('types.html','dist/design/types/index.html')
+
+await mkdir('dist/design/equipment',{recursive:true})
+const battle=await readFile('index.html','utf8')
+const curve=battle.match(/const qualityCurve[^]*?(?=function strike)/)
+if(!curve)throw Error('Missing battle quality formula')
+const catalog=await readFile('equipment.html','utf8')
+await writeFile('dist/design/equipment/index.html',catalog.replace('/*QUALITY*/',()=>curve[0]))
