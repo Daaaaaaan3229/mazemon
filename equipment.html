@@ -31,13 +31,13 @@ footer{bottom:0;border-top:1px solid #ddd}.top{top:0}
 <main>
 <details><summary id="progress"></summary><div id="counts"></div></details>
 <div class="panel">
-<input id="query" type="search" placeholder="装備名・固有効果・素材を検索" aria-label="検索">
+<input id="query" type="search" placeholder="装備名・用途・効果・素材を検索" aria-label="検索">
 <div id="filters" class="grid"></div>
-<div class="row"><label><input style="width:auto" type="checkbox" id="only"> 専用効果のある装備のみ</label><small>新規案はすべて下書きです</small></div>
+<div class="row"><label><input style="width:auto" type="checkbox" id="only"> 専用効果のある装備のみ</label><label><input style="width:auto" type="checkbox" id="added"> 追加250種のみ</label></div>
 <div class="row"><small id="hits"></small><button id="clear">条件をクリア</button></div></div>
 <details><summary>端末保存・JSONの書き出しと読み込み</summary>
 <p>編集はこのブラウザだけに保存します。共有・機種変更の前に書き出してください。読み込みは一覧を置き換えます。</p>
-<p><a style="color:#14664f" href="catalog.json" download="mazemon-original.json">初期500種のJSONを取得</a></p><button id="export">JSONを書き出す</button><label>JSONを読み込む<input id="file" type="file" accept=".json,application/json"></label></details>
+<p><a style="color:#14664f" href="catalog.json" download="mazemon-original.json">初期750種のJSONを取得</a></p><button id="export">JSONを書き出す</button><label>JSONを読み込む<input id="file" type="file" accept=".json,application/json"></label></details>
 <div id="notice" role="status"></div><section id="cards"></section>
 <dialog id="editor"><form id="form">
 <div class="row top"><h2 id="title"></h2><button type="button" id="close">閉じる</button></div>
@@ -74,7 +74,10 @@ for(const [i,k] of Object.keys(fields).entries()){
  }
 }
 stats.forEach((s,i)=>$('stats').insertAdjacentHTML('beforeend','<label>'+s+(i>=6?' (%)':'')+'<input type="number" step="any" min="-99999" max="99999" id="s'+i+'" placeholder="0"></label>'))
-const key='mazemon.equipment.v2'
+const key='mazemon.equipment.v3'
+const newItems=samples.slice(500)
+const newNames=new Set(newItems.map(x=>x.name))
+const isNew=x=>newNames.has(x.name)||/^設計番号 E(50[1-9]|5[1-9][0-9]|6[0-9]{2}|7[0-4][0-9]|750) ／/.test(x.note)
 let rows=samples,raw=null,index=-1,original='',locked=false
 function valid(data){
  if(!Array.isArray(data)||!data.every(x=>x&&['name','note','effect'].every((k,i)=>typeof x[k]==='string'&&x[k].length<=[60,1000,300][i])&&x.name.trim()&&Object.keys(fields).every(k=>fields[k].includes(x[k]))&&types[slots.indexOf(x.slot)].includes(x.type)&&
@@ -85,11 +88,12 @@ try{
  raw=localStorage.getItem(key)
  if(raw!==null)rows=valid(JSON.parse(raw))
  else{
-  const old=localStorage.getItem('mazemon.equipment.v1')
+  const v2=localStorage.getItem('mazemon.equipment.v2')
+  const old=v2??localStorage.getItem('mazemon.equipment.v1')
   if(old!==null){
    const prior=valid(JSON.parse(old))
    const names=new Set(prior.map(x=>x.name))
-   rows=[...prior,...samples.filter(x=>!names.has(x.name))]
+   rows=[...prior,...(v2===null?samples:newItems).filter(x=>!names.has(x.name))]
    $('notice').textContent='旧版の保存データを優先し、同名以外の新しい装備案を追加しました。旧版も保持しています。'
   }
  }
@@ -109,9 +113,9 @@ function summary(data,q=50,l=0){
 }
 function render(){
  const done=rows.filter(x=>x.status==='確定').length
- $('progress').textContent='登録 '+rows.length+' / 500 種　確定 '+done+' 種　｜ 内訳'
+ $('progress').textContent='登録 '+rows.length+' / 750 種　確定 '+done+' 種　｜ 内訳'
  $('counts').replaceChildren()
- for(const [k,goals] of Object.entries({slot:[240,120,140],rarity:[50,75,125,125,85,40],source:[300,40,65,45,20,15,15]})){
+ for(const [k,goals] of Object.entries({slot:[360,180,210],rarity:[50,75,125,250,200,50],source:[450,40,115,70,30,15,30]})){
   const p=document.createElement('p')
   p.textContent=fields[k].map((v,i)=>v+' '+rows.filter(x=>x[k]===v).length+'/'+goals[i]).join('　')
   $('counts').append(p)
@@ -119,12 +123,12 @@ function render(){
  const query=$('query').value.trim().toLowerCase()
  const cards=$('cards');cards.replaceChildren()
  rows.forEach((x,i)=>{
-  if(($("only").checked&&!x.note.includes("専用効果"))||Object.keys(fields).some(k=>$('f'+k).value&&$('f'+k).value!==x[k])||
+  if(($("added").checked&&!isNew(x))||($("only").checked&&!x.note.includes("専用効果"))||Object.keys(fields).some(k=>$('f'+k).value&&$('f'+k).value!==x[k])||
    ![x.name,x.type,x.effect,x.note,summary(x.stats)].join(' ').toLowerCase().includes(query))return
   const b=document.createElement('button');b.style.setProperty('--c',colors[rarities.indexOf(x.rarity)])
   b.innerHTML='<div class="row"><small></small><span class="tag"></span></div><b></b><p></p><small></small>'
   b.querySelector('small').textContent=x.rarity+' ／ '+x.slot+'・'+x.type
-  b.querySelector('span').textContent=x.status
+  b.querySelector('span').textContent=(isNew(x)?'追加 · ':'')+x.status
   b.querySelector('b').textContent=x.name
   b.querySelector('p').textContent=summary(x.stats)
   b.lastChild.textContent=(x.note.includes('専用効果')?'✦ 専用効果　':'')+x.source+(x.effect?'　'+x.effect:'')
@@ -140,8 +144,9 @@ function typeOptions(prefix){
 }
 $('fslot').onchange=()=>typeOptions('f')
 $('filters').onchange=render;$('query').oninput=render
-$('only').onchange=render
-$('clear').onclick=()=>{$('only').checked=false;for(const k in fields)$('f'+k).value='';typeOptions('f');$('query').value='';render()}
+$('only').onchange=()=>{if($('only').checked)$('added').checked=false;render()}
+$('added').onchange=()=>{if($('added').checked)$('only').checked=false;render()}
+$('clear').onclick=()=>{$('added').checked=false;$('only').checked=false;for(const k in fields)$('f'+k).value='';typeOptions('f');$('query').value='';render()}
 function read(){
  const x={name:$('name').value.trim(),note:$('note').value,effect:$('effect').disabled?'':$('effect').value.trim(),stats:{}}
  for(const k in fields)x[k]=$('m'+k).value
