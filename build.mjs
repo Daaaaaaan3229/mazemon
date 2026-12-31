@@ -18,7 +18,7 @@ await mkdir('dist/design/equipment',{recursive:true})
 const battle=await readFile('index.html','utf8')
 const curve=battle.match(/const qualityCurve[^]*?(?=function strike)/)
 if(!curve)throw Error('Missing battle quality formula')
-import {catalog as items} from './equipment-data.mjs'
+import {catalog as items} from './equipment-expanded.mjs'
 const data=JSON.stringify(items)
 await writeFile('dist/design/equipment/catalog.json',data)
 const catalog=(await readFile('equipment.html','utf8')).replace('/*CATALOG*/',()=>data.replaceAll('<','\\u003c'))
