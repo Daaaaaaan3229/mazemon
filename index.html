@@ -36,8 +36,16 @@ const weapons=[
 function craft(kind,random=Math.random){
  return {kind,q:1+Math.floor(random()*100),level:0}
 }
+const qualityCurve=[[1,-10],[20,-5],[50,0],[60,3],[70,7],[80,12],[90,20],[95,25],[99,30],[100,40]]
+function qualityBonus(q){
+ for(let i=1;i<qualityCurve.length;i++){
+  const [x,a]=qualityCurve[i-1], [y,b]=qualityCurve[i]
+  if(q<=y)return a+(q-x)*(b-a)/(y-x)
+ }
+ throw new RangeError('品質は1〜100')
+}
 function stat(base,q,level){
- return base<=0?base:base*(450+q)*(100+2*level)/50000
+ return base<=0?base:base*(100+qualityBonus(q))*(100+2*level)/10000
 }
 function strike(base,gear,ctx,rules=[],secondary=false){
  const item=gear&&weapons[gear.kind]
@@ -59,7 +67,7 @@ const samples=[null,null,null,null]
 function gearPanel(){
  const g=samples[unit],w=g&&weapons[g.kind]
  return '<details data-g="gear"><summary>⚒ 試着工房　'+(w?w.name:'武器なし')+'</summary><small>練習用・保存なし。試作品を選ぶと新品を入手して持ち替えます。品質は1〜100。</small><aside>'+weapons.map((v,i)=>btn('g'+i,v.name)).join('')+'</aside>'+
- (g?'<p>品質 '+g.q+' ／ 強化 ＋'+g.level+' ／ 攻撃 ＋'+stat(w.base,g.q,g.level).toFixed(2)+'<br>'+(w.id?w.id+' · '+w.when+(w.follow?'に30%追撃':'で威力＋'+Math.round(w.bonus*100)+'%'):'固有効果なし')+'</p>'+btn('max','＋30を試す')+btn('off','外す'):'')+'</details>'
+ (g?'<p>品質 '+g.q+'（'+(g.q>50?'＋':'')+Number(qualityBonus(g.q).toFixed(2))+'%） ／ 強化 ＋'+g.level+' ／ 攻撃 ＋'+stat(w.base,g.q,g.level).toFixed(2)+'<br>'+(w.id?w.id+' · '+w.when+(w.follow?'に30%追撃':'で威力＋'+Math.round(w.bonus*100)+'%'):'固有効果なし')+'</p>'+btn('max','＋30を試す')+btn('off','外す'):'')+'</details>'
 }
  function run(){
  let hp=[100,100,100,100],mp=[8,8,8,8],maxHp=[410,90],enemy=maxHp.slice(),mark=-1,signal=0,out='',turn=0
