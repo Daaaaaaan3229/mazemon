@@ -1,0 +1,68 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鍛冶レシピ｜まぜもん設計室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#173b36;font:15px/1.6 system-ui}header{background:#143c38;color:white}main,header div{max-width:1000px;margin:auto;padding:18px}a{color:#bcead5}h1{font-size:25px;margin:6px 0}p{margin:5px 0}small{font-size:13px}button,input,select{font:inherit;font-size:16px;color:inherit;border:1px solid #c2d5cc;padding:10px;border-radius:10px;background:white;min-width:0;cursor:pointer}input,select{width:100%}button:hover{border-color:#14664f}nav,.grid,#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:12px}article,details{background:white;border:1px solid #d8e3dc;border-radius:14px;padding:14px}article{display:flex;flex-direction:column;gap:4px}h2{font-size:18px;margin:0 0 4px}article button{display:flex;justify-content:space-between;align-items:center;border:0;background:#f0f6f2;font-size:14px;text-align:left}b{font-variant-numeric:tabular-nums}article button:hover{background:#d9f0e3}article strong{margin-top:auto;text-align:right;color:#946019}summary{cursor:pointer}.on{background:#14664f;color:white}label{font-size:13px}#line{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px}#line button{flex-shrink:0}#selected{color:#875b1d}button[hidden],label[hidden]{display:none}
+</style>
+<header><div><a href="/design/equipment/">‹ 装備図鑑</a><h1>鍛冶レシピ <small>／ 検討案</small></h1>鍛冶屋の450種と素材45種。数量・費用・入手先は仮設定です。</div></header>
+<main><details><summary>素材の集め方と試算ルール</summary>
+<p>通常戦闘で敵を倒すと素材を抽選。入手先は敵の属性候補です。基本素材と希少素材は表示した属性のいずれか、結晶は対応属性の敵が対象です。希少素材は上位の通常戦闘を想定しています。</p>
+<p>レシピの素材をタップすると、その素材を使う全装備に切り替わります。個数を変えると必要量と製作費が変わります。製作操作や所持品の消費はありません。</p></details>
+<nav><button id="gear">製作レシピ</button><button id="mat">素材と入手先</button></nav>
+<input id="query" type="search" aria-label="検索" placeholder="装備名・種類・素材で検索">
+<div class="grid"><label><span id="filterLabel">レアリティ</span><select id="filter"></select></label>
+<label id="qtyBox">製作個数<select id="qty"><option>1</option><option>10</option><option>100</option></select></label></div>
+<div id="line"><b id="hits" aria-live="polite"></b><button id="reset">条件をクリア</button></div>
+<p id="selected"></p><section id="list"></section></main>
+<script>
+const {recipes,materials,ranks}=/*FORGE*/
+const $=id=>document.getElementById(id)
+const groups=['基本素材','属性結晶','希少素材']
+const byName=new Map(materials.map(m=>[m.name,m]))
+const uses=k=>recipes.filter(x=>x.parts.some(([v])=>v===k))
+let browse=false,focusMaterial=''
+function node(tag,value,parent){
+ const el=document.createElement(tag);el.textContent=value;parent.append(el);return el
+}
+function mode(isMaterial,k=''){
+ browse=isMaterial;focusMaterial=k
+ $('gear').className=browse?'':'on';$('mat').className=browse?'on':''
+ $('filterLabel').textContent=browse?'素材区分':'レアリティ'
+ $('filter').replaceChildren(new Option('すべて',''),...(browse?groups:ranks).map(v=>new Option(v,v)))
+ $('qtyBox').hidden=browse
+ $('query').placeholder=browse?'素材名・敵の属性で検索':'装備名・種類・素材で検索'
+ $('query').value=''
+ render()
+}
+function show(k){mode(false,k);window.scrollTo(0,0)}
+function render(){
+ const list=$('list'),q=$('query').value.trim().toLowerCase(),f=$('filter').value,n=Number($('qty').value)
+ list.replaceChildren()
+ $('selected').textContent=focusMaterial?focusMaterial+' の使用先 ／ '+byName.get(focusMaterial).origin+'属性の敵から入手予定':''
+ if(browse){
+  for(const m of [...materials].sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group)||a.name.localeCompare(b.name,'ja'))){
+   if(f&&f!==m.group||!(m.name+m.origin+m.group).includes(q))continue
+   const card=node('article','',list)
+   node('small',m.group,card);node('h2',m.name,card)
+   node('p',(m.group==='希少素材'?'上位の通常戦闘 ／ ':'通常戦闘 ／ ')+m.origin+'属性',card)
+   node('button','使用先 '+uses(m.name).length+' 種を見る →',card).onclick=()=>show(m.name)
+  }
+ }else for(const x of focusMaterial?uses(focusMaterial):recipes){
+  if(f&&f!==x.rarity||![x.name,x.type,x.slot,...x.parts.map(p=>p[0])].join(' ').toLowerCase().includes(q))continue
+  const card=node('article','',list)
+  node('small',x.rarity+' ／ '+x.slot+'・'+x.type,card)
+  node('h2',x.name+' ×'+n,card)
+  for(const [k,count] of x.parts){
+   const btn=node('button',k,card)
+   node('b','×'+(count*n).toLocaleString('ja-JP'),btn)
+   btn.onclick=()=>show(k)
+  }
+  node('strong',(x.g*n).toLocaleString('ja-JP')+' G',card)
+ }
+ $('hits').textContent=list.childElementCount+' 件'+(browse?'':' ／ 各'+n+'個分')
+ if(!list.childElementCount)list.textContent='該当なし。検索条件を変更してください。'
+}
+$('gear').onclick=()=>mode(false);$('mat').onclick=()=>mode(true)
+$('reset').onclick=()=>{$('qty').value=1;mode(browse)}
+$('filter').onchange=$('qty').onchange=$('query').oninput=render
+mode(false)
+</script></html>
