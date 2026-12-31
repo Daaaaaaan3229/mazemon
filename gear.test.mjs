@@ -4,7 +4,10 @@ import {runInNewContext} from 'node:vm'
 const src=readFileSync(new URL('./index.html',import.meta.url),'utf8').split('// equipment:start')[1].split('// equipment:end')[0]
 const {stat,craft,strike,weapons}=runInNewContext(src+';({stat,craft,strike,weapons})')
 assert.equal(stat(100,50,30),160)
-assert.equal(stat(100,100,30),176)
+for(const [q,value] of [[1,144],[20,152],[50,160],[60,164.8],[70,171.2],[80,179.2],[90,192],[95,200],[97,204],[99,208],[100,224]]){
+ assert.equal(stat(100,q,30),value)
+}
+for(let q=2;q<=100;q++) assert.ok(stat(100,q,0)>stat(100,q-1,0))
 assert.equal(stat(-10,100,30),-10)
 assert.equal(craft(1,()=>0).q,1)
 assert.equal(craft(1,()=>.99999).q,100)
