@@ -33,10 +33,11 @@ footer{bottom:0;border-top:1px solid #ddd}.top{top:0}
 <div class="panel">
 <input id="query" type="search" placeholder="装備名・固有効果・素材を検索" aria-label="検索">
 <div id="filters" class="grid"></div>
+<div class="row"><label><input style="width:auto" type="checkbox" id="only"> 専用効果のある装備のみ</label><small>新規案はすべて下書きです</small></div>
 <div class="row"><small id="hits"></small><button id="clear">条件をクリア</button></div></div>
 <details><summary>端末保存・JSONの書き出しと読み込み</summary>
 <p>編集はこのブラウザだけに保存します。共有・機種変更の前に書き出してください。読み込みは一覧を置き換えます。</p>
-<button id="export">JSONを書き出す</button><label>JSONを読み込む<input id="file" type="file" accept=".json,application/json"></label></details>
+<p><a style="color:#14664f" href="catalog.json" download="mazemon-original.json">初期500種のJSONを取得</a></p><button id="export">JSONを書き出す</button><label>JSONを読み込む<input id="file" type="file" accept=".json,application/json"></label></details>
 <div id="notice" role="status"></div><section id="cards"></section>
 <dialog id="editor"><form id="form">
 <div class="row top"><h2 id="title"></h2><button type="button" id="close">閉じる</button></div>
@@ -61,11 +62,7 @@ const sources='鍛冶屋 商店 レイド カジノ 実績 ランク戦 イベ�
 const fields={slot:slots,type:[...new Set(types.flat())],rarity:rarities,source:sources,status:['下書き','確認中','確定']}
 const labels=['部位','種類','レアリティ','入手経路','進捗']
 const stats='攻撃 防御 魔力 素早さ HP MP 会心率 命中率 回避率'.split(' ')
-const samples=[
-['鉄の剣','剣',0,6,''],['鋼の剣','剣',1,8,''],['狩人の弓','弓',2,8,'照準｜HP80%以上の敵にダメージ＋20%'],
-['朝焼けの槍','槍',3,9,'暁光｜奇数ターンにダメージ＋15%'],['月光の短剣','短剣',4,10,'夜襲｜偶数ターンにダメージ＋25%'],
-['双星の刃','剣',5,10,'残光｜同じターンに他の味方が攻撃を当てた敵に与ダメージの30%で追撃。ターン1回']
-].map(([name,type,r,攻撃,effect])=>({name,type,slot:'武器',rarity:rarities[r],source:'鍛冶屋',status:'下書き',stats:{攻撃},effect,note:'試着工房の試作。分類と入手経路は仮設定。'}))
+const samples=/*CATALOG*/
 function options(el,items,all=false){
  el.replaceChildren(...(all?[new Option('すべて','')]:[]),...items.map(v=>new Option(v,v)))
 }
@@ -77,14 +74,26 @@ for(const [i,k] of Object.keys(fields).entries()){
  }
 }
 stats.forEach((s,i)=>$('stats').insertAdjacentHTML('beforeend','<label>'+s+(i>=6?' (%)':'')+'<input type="number" step="any" min="-99999" max="99999" id="s'+i+'" placeholder="0"></label>'))
-const key='mazemon.equipment.v1'
+const key='mazemon.equipment.v2'
 let rows=samples,raw=null,index=-1,original='',locked=false
 function valid(data){
  if(!Array.isArray(data)||!data.every(x=>x&&['name','note','effect'].every((k,i)=>typeof x[k]==='string'&&x[k].length<=[60,1000,300][i])&&x.name.trim()&&Object.keys(fields).every(k=>fields[k].includes(x[k]))&&types[slots.indexOf(x.slot)].includes(x.type)&&
  (rarities.indexOf(x.rarity)>=2||!x.effect)&&x.stats&&typeof x.stats==='object'&&!Array.isArray(x.stats)&&Object.entries(x.stats).every(([k,v])=>stats.includes(k)&&Number.isFinite(v)&&Math.abs(v)<=99999)))throw Error('装備データの形式が違います')
  return data
 }
-try{raw=localStorage.getItem(key);if(raw!==null)rows=valid(JSON.parse(raw))}
+try{
+ raw=localStorage.getItem(key)
+ if(raw!==null)rows=valid(JSON.parse(raw))
+ else{
+  const old=localStorage.getItem('mazemon.equipment.v1')
+  if(old!==null){
+   const prior=valid(JSON.parse(old))
+   const names=new Set(prior.map(x=>x.name))
+   rows=[...prior,...samples.filter(x=>!names.has(x.name))]
+   $('notice').textContent='旧版の保存データを優先し、同名以外の新しい装備案を追加しました。旧版も保持しています。'
+  }
+ }
+}
 catch{locked=true;$('notice').textContent='保存データを読み込めません。上書き防止のため閲覧のみです。'}
 function save(next){
  try{
@@ -110,7 +119,7 @@ function render(){
  const query=$('query').value.trim().toLowerCase()
  const cards=$('cards');cards.replaceChildren()
  rows.forEach((x,i)=>{
-  if(Object.keys(fields).some(k=>$('f'+k).value&&$('f'+k).value!==x[k])||
+  if(($("only").checked&&!x.note.includes("専用効果"))||Object.keys(fields).some(k=>$('f'+k).value&&$('f'+k).value!==x[k])||
    ![x.name,x.type,x.effect,x.note,summary(x.stats)].join(' ').toLowerCase().includes(query))return
   const b=document.createElement('button');b.style.setProperty('--c',colors[rarities.indexOf(x.rarity)])
   b.innerHTML='<div class="row"><small></small><span class="tag"></span></div><b></b><p></p><small></small>'
@@ -118,7 +127,7 @@ function render(){
   b.querySelector('span').textContent=x.status
   b.querySelector('b').textContent=x.name
   b.querySelector('p').textContent=summary(x.stats)
-  b.lastChild.textContent=x.source+(x.effect?'　'+x.effect:'')
+  b.lastChild.textContent=(x.note.includes('専用効果')?'✦ 専用効果　':'')+x.source+(x.effect?'　'+x.effect:'')
   b.onclick=()=>edit(i);cards.append(b)
  })
  $('hits').textContent=cards.childElementCount+' 件表示 ／ '+rows.length+' 件'
@@ -131,7 +140,8 @@ function typeOptions(prefix){
 }
 $('fslot').onchange=()=>typeOptions('f')
 $('filters').onchange=render;$('query').oninput=render
-$('clear').onclick=()=>{for(const k in fields)$('f'+k).value='';typeOptions('f');$('query').value='';render()}
+$('only').onchange=render
+$('clear').onclick=()=>{$('only').checked=false;for(const k in fields)$('f'+k).value='';typeOptions('f');$('query').value='';render()}
 function read(){
  const x={name:$('name').value.trim(),note:$('note').value,effect:$('effect').disabled?'':$('effect').value.trim(),stats:{}}
  for(const k in fields)x[k]=$('m'+k).value
