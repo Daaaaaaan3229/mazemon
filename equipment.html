@@ -1,0 +1,203 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>装備図鑑｜まぜもん設計室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#173b36;font:15px/1.6 system-ui;overflow-wrap:anywhere}
+main,header>div{max-width:1060px;margin:auto;padding:18px}
+header{background:#143c38;color:white}a{color:#bcead5;text-decoration:none}
+h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:19px}small,summary{color:#506962}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit;background:white;padding:9px;border:1px solid #cbd7ce;border-radius:9px;min-width:0;width:100%}
+button,summary{cursor:pointer}button{width:auto;font-weight:600}button:hover{border-color:#167557}button:disabled{opacity:.5}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.primary{background:#14664f;color:white;border:0;padding-inline:16px}
+header button{background:#b7efcb;color:#123d32}
+details,.panel{background:white;border:1px solid #dde3db;padding:13px;border-radius:14px;margin-bottom:12px}
+.grid,#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));margin-top:12px}
+#cards button{text-align:left;padding:15px;display:grid;gap:7px;font-size:14px;font-weight:400;border-top:4px solid var(--c);border-radius:13px}
+b{font-size:18px}.tag{color:#21654f;background:#e2f2e9;border-radius:6px;padding:3px 7px;font-size:12px}
+#cards p{color:#385748}#cards small{font-size:13px}
+label{display:block;font-size:13px;font-weight:600;min-width:0;margin:5px 0}
+input,select,textarea{font-weight:400}input[type=range]{accent-color:#167557;padding:0}
+dialog{color:inherit;width:min(94%,640px);max-height:92dvh;border:none;border-radius:16px;padding:0}
+dialog::backdrop{background:#102e29aa}
+form{padding:0 16px}footer,.top{position:sticky;background:white;z-index:1;padding:12px 0}
+footer{bottom:0;border-top:1px solid #ddd}.top{top:0}
+.preview{background:#edf7ee;border-radius:12px;padding:12px;margin:12px 0}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#stats input{padding:6px}#notice{color:#97502a}#remove{color:#a33232}
+@media(min-width:760px){#filters{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+<header><div class="row"><div><a href="/design/">‹ まぜもん設計室</a><h1>装備図鑑</h1></div><button id="add">＋ 新規作成</button></div></header>
+<main>
+<details><summary id="progress"></summary><div id="counts"></div></details>
+<div class="panel">
+<input id="query" type="search" placeholder="装備名・固有効果・素材を検索" aria-label="検索">
+<div id="filters" class="grid"></div>
+<div class="row"><small id="hits"></small><button id="clear">条件をクリア</button></div></div>
+<details><summary>端末保存・JSONの書き出しと読み込み</summary>
+<p>編集はこのブラウザだけに保存します。共有・機種変更の前に書き出してください。読み込みは一覧を置き換えます。</p>
+<button id="export">JSONを書き出す</button><label>JSONを読み込む<input id="file" type="file" accept=".json,application/json"></label></details>
+<div id="notice" role="status"></div><section id="cards"></section>
+<dialog id="editor"><form id="form">
+<div class="row top"><h2 id="title"></h2><button type="button" id="close">閉じる</button></div>
+<label>装備名<input required maxlength="60" id="name"></label>
+<div class="grid" id="meta"></div>
+<h2>基本性能</h2><small>マイナス値は品質と強化で変化しません。</small><div id="stats"></div>
+<div class="preview"><div class="grid"><label>品質 <span id="qv"></span><input type="range" min="1" max="100" value="50" id="q"></label><label>強化 <span id="lv"></span><input type="range" min="0" max="30" value="0" id="level"></label></div>
+<p id="result"></p><small>試算のみ。固有効果は含みません。</small></div>
+<label>固有効果（レア以上で1つ）<textarea id="effect" maxlength="300" rows="2"></textarea></label>
+<label>素材・製作費・設計メモ<textarea id="note" maxlength="1000" rows="3"></textarea></label>
+<footer class="row"><button type="button" id="remove">削除</button><button type="button" id="copy">複製</button><button class="primary">保存</button></footer>
+</form></dialog></main>
+<script>
+'use strict'
+/*QUALITY*/
+const $=id=>document.getElementById(id)
+const slots=['武器','防具','アクセサリー']
+const types=['剣 大剣 斧 槍 弓 短剣 爪 杖 魔導書 拳 楽器 珍品','重鎧 軽鎧 ローブ マント 盾 衣装','指輪 首飾り お守り ブローチ 宝玉 遺物 珍品'].map(s=>s.split(' '))
+const rarities='コモン アンコモン レア エピック レジェンド ミシック'.split(' ')
+const colors=['#b7bdbd','#50b780','#468cda','#9861c0','#db5956','#dca323']
+const sources='鍛冶屋 商店 レイド カジノ 実績 ランク戦 イベント'.split(' ')
+const fields={slot:slots,type:[...new Set(types.flat())],rarity:rarities,source:sources,status:['下書き','確認中','確定']}
+const labels=['部位','種類','レアリティ','入手経路','進捗']
+const stats='攻撃 防御 魔力 素早さ HP MP 会心率 命中率 回避率'.split(' ')
+const samples=[
+['鉄の剣','剣',0,6,''],['鋼の剣','剣',1,8,''],['狩人の弓','弓',2,8,'照準｜HP80%以上の敵にダメージ＋20%'],
+['朝焼けの槍','槍',3,9,'暁光｜奇数ターンにダメージ＋15%'],['月光の短剣','短剣',4,10,'夜襲｜偶数ターンにダメージ＋25%'],
+['双星の刃','剣',5,10,'残光｜同じターンに他の味方が攻撃を当てた敵に与ダメージの30%で追撃。ターン1回']
+].map(([name,type,r,攻撃,effect])=>({name,type,slot:'武器',rarity:rarities[r],source:'鍛冶屋',status:'下書き',stats:{攻撃},effect,note:'試着工房の試作。分類と入手経路は仮設定。'}))
+function options(el,items,all=false){
+ el.replaceChildren(...(all?[new Option('すべて','')]:[]),...items.map(v=>new Option(v,v)))
+}
+for(const [i,k] of Object.keys(fields).entries()){
+ for(const prefix of ['f','m']){
+  const label=document.createElement('label'),el=document.createElement('select')
+  label.textContent=labels[i];el.id=prefix+k;options(el,fields[k],prefix==='f')
+  label.append(el);$(prefix==='f'?'filters':'meta').append(label)
+ }
+}
+stats.forEach((s,i)=>$('stats').insertAdjacentHTML('beforeend','<label>'+s+(i>=6?' (%)':'')+'<input type="number" step="any" min="-99999" max="99999" id="s'+i+'" placeholder="0"></label>'))
+const key='mazemon.equipment.v1'
+let rows=samples,raw=null,index=-1,original='',locked=false
+function valid(data){
+ if(!Array.isArray(data)||!data.every(x=>x&&['name','note','effect'].every((k,i)=>typeof x[k]==='string'&&x[k].length<=[60,1000,300][i])&&x.name.trim()&&Object.keys(fields).every(k=>fields[k].includes(x[k]))&&types[slots.indexOf(x.slot)].includes(x.type)&&
+ (rarities.indexOf(x.rarity)>=2||!x.effect)&&x.stats&&typeof x.stats==='object'&&!Array.isArray(x.stats)&&Object.entries(x.stats).every(([k,v])=>stats.includes(k)&&Number.isFinite(v)&&Math.abs(v)<=99999)))throw Error('装備データの形式が違います')
+ return data
+}
+try{raw=localStorage.getItem(key);if(raw!==null)rows=valid(JSON.parse(raw))}
+catch{locked=true;$('notice').textContent='保存データを読み込めません。上書き防止のため閲覧のみです。'}
+function save(next){
+ try{
+  if(locked||localStorage.getItem(key)!==raw)throw Error('保存先を確認してページを再読み込みしてください')
+  const json=JSON.stringify(valid(next))
+  localStorage.setItem(key,json);raw=json;rows=next
+  $('notice').textContent='このブラウザに保存しました';render();return true
+ }catch(e){alert('保存できませんでした。'+e.message);return false}
+}
+function fmt(x){return (x>0?'＋':'')+Number(x.toFixed(2))}
+function summary(data,q=50,l=0){
+ return stats.map((s,i)=>data[s]?s+' '+fmt(stat(data[s],q,l))+(i>=6?'%':''):'').filter(Boolean).join('　')||'性能未設定'
+}
+function render(){
+ const done=rows.filter(x=>x.status==='確定').length
+ $('progress').textContent='登録 '+rows.length+' / 500 種　確定 '+done+' 種　｜ 内訳'
+ $('counts').replaceChildren()
+ for(const [k,goals] of Object.entries({slot:[240,120,140],rarity:[50,75,125,125,85,40],source:[300,40,65,45,20,15,15]})){
+  const p=document.createElement('p')
+  p.textContent=fields[k].map((v,i)=>v+' '+rows.filter(x=>x[k]===v).length+'/'+goals[i]).join('　')
+  $('counts').append(p)
+ }
+ const query=$('query').value.trim().toLowerCase()
+ const cards=$('cards');cards.replaceChildren()
+ rows.forEach((x,i)=>{
+  if(Object.keys(fields).some(k=>$('f'+k).value&&$('f'+k).value!==x[k])||
+   ![x.name,x.type,x.effect,x.note,summary(x.stats)].join(' ').toLowerCase().includes(query))return
+  const b=document.createElement('button');b.style.setProperty('--c',colors[rarities.indexOf(x.rarity)])
+  b.innerHTML='<div class="row"><small></small><span class="tag"></span></div><b></b><p></p><small></small>'
+  b.querySelector('small').textContent=x.rarity+' ／ '+x.slot+'・'+x.type
+  b.querySelector('span').textContent=x.status
+  b.querySelector('b').textContent=x.name
+  b.querySelector('p').textContent=summary(x.stats)
+  b.lastChild.textContent=x.source+(x.effect?'　'+x.effect:'')
+  b.onclick=()=>edit(i);cards.append(b)
+ })
+ $('hits').textContent=cards.childElementCount+' 件表示 ／ '+rows.length+' 件'
+ if(!cards.childElementCount)cards.textContent='該当する装備はありません。'
+}
+
+function typeOptions(prefix){
+ const i=slots.indexOf($(prefix+'slot').value)
+ options($(prefix+'type'),types[i]||fields.type,prefix==='f')
+}
+$('fslot').onchange=()=>typeOptions('f')
+$('filters').onchange=render;$('query').oninput=render
+$('clear').onclick=()=>{for(const k in fields)$('f'+k).value='';typeOptions('f');$('query').value='';render()}
+function read(){
+ const x={name:$('name').value.trim(),note:$('note').value,effect:$('effect').disabled?'':$('effect').value.trim(),stats:{}}
+ for(const k in fields)x[k]=$('m'+k).value
+ stats.forEach((s,i)=>{const v=Number($('s'+i).value);if(v)x.stats[s]=v})
+ return x
+}
+function preview(){
+ const q=+$('q').value,l=+$('level').value
+ $('qv').textContent=q+' ('+fmt(qualityBonus(q))+'%)'
+ $('lv').textContent='＋'+l+(l===30?' MAX':' / 30')
+ $('result').textContent=summary(read().stats,q,l)
+}
+function rarity(){
+ $('effect').disabled=rarities.indexOf($('mrarity').value)<2
+ $('effect').hidden=$('effect').disabled
+}
+function edit(i){
+ index=i;const x=rows[i]
+ $('form').reset()
+ $('title').textContent=x?'装備を編集':'新しい装備'
+ $('remove').hidden=$('copy').hidden=!x
+ for(const k of ['name','effect','note'])$(k).value=x?.[k]||''
+ for(const k in fields){
+  if(k==='type')typeOptions('m')
+  if(x)$('m'+k).value=x[k]
+ }
+ stats.forEach((s,j)=>$('s'+j).value=x?.stats[s]??'')
+ rarity();preview();original=JSON.stringify(read())
+ $('editor').showModal();$('editor').scrollTop=0
+}
+$('add').onclick=()=>edit(-1)
+$('mslot').onchange=()=>typeOptions('m')
+$('mrarity').onchange=rarity
+$('form').oninput=preview
+$('copy').onclick=()=>{
+ index=-1;$('name').value=$('name').value.slice(0,56)+'（複製）'
+ $('mstatus').value='下書き';$('remove').hidden=$('copy').hidden=true
+ $('title').textContent='複製して作成';$('name').focus();$('editor').scrollTop=0
+}
+function dirty(){return $('editor').open&&JSON.stringify(read())!==original}
+function closeEditor(){if(!dirty()||confirm('未保存の編集を破棄しますか？'))$('editor').close()}
+$('close').onclick=closeEditor
+$('editor').oncancel=e=>{e.preventDefault();closeEditor()}
+window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=''}}
+$('form').onsubmit=e=>{
+ e.preventDefault();const x=read()
+ if(!x.name)return alert('名前を入力してください')
+ if(rows.some((v,i)=>i!==index&&v.name===x.name))return alert('同じ装備名が登録されています')
+ if($('effect').disabled&&$('effect').value&&!confirm('このレアリティでは固有効果が消えます。保存しますか？'))return
+ const next=rows.slice();next[index<0?next.length:index]=x
+ if(save(next))$('editor').close()
+}
+$('remove').onclick=()=>{if(index>=0&&confirm(rows[index].name+'を削除しますか？')&&save(rows.filter((_,i)=>i!==index)))$('editor').close()}
+$('export').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}))
+ a.download='mazemon-equipment.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ try{
+  const data=valid(JSON.parse(await f.text()))
+  if(new Set(data.map(x=>x.name.trim())).size!==data.length)throw Error('装備名の重複があります')
+  if(confirm('現在の'+rows.length+'件を読み込んだ'+data.length+'件で置き換えますか？'))save(data)
+ }catch(err){alert('読み込めません。'+err.message)}
+ e.target.value=''
+}
+render()
+</script></html>
