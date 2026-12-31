@@ -23,3 +23,9 @@ const data=JSON.stringify(items)
 await writeFile('dist/design/equipment/catalog.json',data)
 const catalog=(await readFile('equipment.html','utf8')).replace('/*CATALOG*/',()=>data.replaceAll('<','\\u003c'))
 await writeFile('dist/design/equipment/index.html',catalog.replace('/*QUALITY*/',()=>curve[0]))
+
+import {forge} from './forge.mjs'
+await mkdir('dist/design/forge',{recursive:true})
+const forgeData=JSON.stringify(forge)
+await writeFile('dist/design/forge/recipes.json',forgeData)
+await writeFile('dist/design/forge/index.html',(await readFile('forge.html','utf8')).replace('/*FORGE*/',()=>forgeData.replaceAll('<','\\u003c')))
