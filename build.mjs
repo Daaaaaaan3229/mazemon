@@ -29,3 +29,6 @@ await mkdir('dist/design/forge',{recursive:true})
 const forgeData=JSON.stringify(forge)
 await writeFile('dist/design/forge/recipes.json',forgeData)
 await writeFile('dist/design/forge/index.html',(await readFile('forge.html','utf8')).replace('/*FORGE*/',()=>forgeData.replaceAll('<','\\u003c')))
+
+await mkdir('dist/design/monsters',{recursive:true})
+await copyFile('monsters.html','dist/design/monsters/index.html')
