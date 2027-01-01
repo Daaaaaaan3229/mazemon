@@ -1,0 +1,185 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モンスター図鑑｜まぜもん設計室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183e38;background:#f5f4ec;font:15px/1.55 system-ui;overflow-wrap:anywhere}
+header{background:#133e39;color:white}header div,main{max-width:1040px;margin:auto;padding:16px}a{color:#b5e8d0}h1,h2,p{margin:4px 0}h1{font-size:24px}h2{font-size:18px}
+input,select,button,textarea{background:white;color:inherit;font:16px system-ui;padding:10px;min-width:0;border:1px solid #bfd3c7;border-radius:9px}input,textarea,select{width:100%}label,small{font-size:13px}button,summary{cursor:pointer}button:hover{border-color:#0b785a}
+.row{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.grid,#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,278px),1fr));gap:12px;margin-top:12px}
+#cards button,details{padding:14px;border-radius:15px;background:white;text-align:left;border:1px solid #d7ded7}
+details{margin:10px 0}summary{font-weight:bold}#cards button:hover{border-color:#10816b}
+#cards button.high{border-top:4px solid #c18d34}#cards b{font-size:18px}
+em{font-style:normal;background:#dbf2e4;color:#1a604e;padding:4px 8px;font-size:13px;border-radius:8px}
+.primary{background:#186958;color:white}header button{background:#aff0ca}
+dialog{padding:0;border:none;border-radius:16px;color:inherit;width:min(96%,650px);max-height:94dvh}dialog::backdrop{background:#122f2abb}form{padding:0 14px}
+.top,footer{position:sticky;background:white;z-index:1;padding:9px 0}.top{top:0}footer{bottom:0;border-top:1px solid #ccc}
+#bio,#chart,#tree,#similar,#tips{border-radius:12px;padding:12px;background:#eff6ef;margin:8px 0}
+#chart{display:grid;grid-template-columns:1fr 1fr;align-items:center}canvas{width:100%}
+#numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#numbers input{padding:5px}#tips{color:#804314;background:#fff2db}
+#tree ul{padding-left:18px}#tree li{margin:4px 0}img{max-height:120px;max-width:100%}
+#portrait{font-size:40px;text-align:center}#bar{margin:10px 0}#notice{color:#944724}
+@media(min-width:720px){#filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<header><div class="row"><section><a href="/design/">‹ 設計室</a><h1>モンスター図鑑</h1></section><button id="add">＋ 新規</button></div></header>
+<main><details><summary id="progress"></summary><div id="dist"></div></details>
+<input type="search" id="q" placeholder="名前・特性・技・素材・好物を検索" aria-label="検索">
+<div class="grid" id="filters"></div>
+<details><summary>保存とデータ移行</summary><p>このブラウザに保存します。ゲームやNPCには反映されません。数値・配合・生態は試作案です。機種変更の前に書き出してください。</p><button id="out">JSONを書き出す</button><label>JSONで全件を置き換え<input type="file" accept=".json,application/json" id="file"></label></details>
+<div class="row" id="bar"><b id="hits"></b><button id="reset">条件をクリア</button></div>
+<p id="notice"></p><section id="cards"></section>
+<dialog id="editor"><form id="form">
+<div class="row top"><b id="title"></b><button type="button" id="close">閉じる</button></div>
+<div id="portrait"></div><div class="grid" id="basic"></div><label>図鑑説明<textarea id="desc" rows="2"></textarea></label>
+<h2>種族値</h2><div id="chart"><canvas width="400" height="400" id="canvas"></canvas><div id="numbers"></div></div>
+<b id="total"></b><div id="battle" class="grid"></div><p id="tips"></p>
+<div id="similar"></div>
+<details open><summary>生態と牧場主の会話例</summary><div id="life" class="grid"></div><p id="bio"></p></details>
+<details open><summary>入手・配合ツリー</summary><div id="get" class="grid"></div><div id="tree"></div></details>
+<details><summary>画像の設定</summary><label>画像URL（HTTPS）<input type="url" id="image" placeholder="https://"></label></details>
+<footer class="row"><button type="button" id="del">削除</button><button type="button" id="copy">複製</button><button class="primary">保存</button></footer>
+</form></dialog></main>
+<script>
+const seed=[{"name":"もえぎつね","rank":"G","family":"獣","a":"火","traits":["火の心得","俊足","逃げ足"],"b":"獣","id":"M001","icon":"🦊","v":[45,40,25,65,25,100],"place":"霧の森","time":"昼","like":"焼き芋","hate":"雨","height":"45","weight":"8","nature":"人懐っこい","voice":"こんふぁー！","drop":"消えない種火","desc":"尻尾で芋を焼いてくれる。喜んでしっぽを振ると、芋が空を飛ぶ。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"炎将軍きつねえ","rank":"S","family":"獣","a":"火","traits":["火の心得","統率力","★天下御免の大火事"],"b":"鬼","id":"M002","icon":"🪭","v":[85,112,80,96,65,72],"place":"紅葉砦","time":"昼","like":"栗ご飯","hate":"向かい風","height":"158","weight":"54","nature":"姉御肌","voice":"どきな！","drop":"将軍の煙管","desc":"軍扇をひと振りすると、散った紅葉が隊列を組む。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"サボリーマン","rank":"E","family":"獣","a":"獣","traits":["低燃費","深い眠り","★給料泥棒"],"b":"夢","id":"M003","icon":"👔","v":[88,42,67,50,78,35],"place":"昼寝横丁","time":"昼","like":"二度寝","hate":"朝礼","height":"98","weight":"31","nature":"のんびり","voice":"あと五分…","drop":"折れた社員証","desc":"寝言で仕事の指示を出す。起きると全部忘れている。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"コドラゴ","rank":"F","family":"竜","a":"龍","traits":["大食漢","受け身","息継ぎ"],"b":"","id":"M004","icon":"🐲","v":[70,75,65,40,40,40],"place":"卵岩の谷","time":"昼","like":"温かい石","hate":"雷鳴","height":"62","weight":"19","nature":"強がり","voice":"がおっ！","drop":"半分の卵殻","desc":"頭の殻を取ると急に小声になる。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"災厄竜ヴァルゼノア","rank":"SS","family":"竜","a":"闇","traits":["闇の心得","逆境","★災厄の再来"],"b":"龍","id":"M005","icon":"🐉","v":[120,115,85,125,65,40],"place":"灰の火口","time":"夜","like":"炭火","hate":"霧雨","height":"870","weight":"3500","nature":"執念深い","voice":"ゴォォン","drop":"焦げない鱗","desc":"眠るたび灰になり、朝にはひと回り大きくなる。","skill":"灰燼帰還","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"雲ひな","rank":"G","family":"鳥","a":"風","traits":["俊足","応急処置","深呼吸"],"b":"禽","id":"M006","icon":"🐣","v":[42,25,28,75,65,65],"place":"雲見丘","time":"昼","like":"綿あめ","hate":"強風","height":"18","weight":"0.3","nature":"世話好き","voice":"ぴゅい","drop":"朝焼けの産毛","desc":"迷子を見つけると頭上に小さな虹をかける。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"暁の翼","rank":"B","family":"鳥","a":"光","traits":["先導役","光の心得","一点集中"],"b":"禽","id":"M007","icon":"🦅","v":[58,105,55,56,56,120],"place":"朝焼け峠","time":"昼","like":"山ぶどう","hate":"寝坊","height":"86","weight":"9","nature":"せっかち","voice":"キィン","drop":"一番光の羽","desc":"朝日より先に山頂に着くため、毎晩そこで寝ている。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"つぼみみずく","rank":"F","family":"植物","a":"夢","traits":["深い眠り","殻ごもり","魔力循環"],"b":"風","id":"M008","icon":"🌱","v":[62,34,68,65,76,25],"place":"つぼみ林","time":"夜","like":"月露","hate":"乾燥","height":"31","weight":"2","nature":"おっとり","voice":"ほぅ","drop":"花びらの寝袋","desc":"寝ると顔が花に隠れる。朝露が目覚まし代わり。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"花姫ローゼリア","rank":"A","family":"植物","a":"光","traits":["おすそわけ","自己再生","★花束のお返し"],"b":"妖","id":"M009","icon":"🌹","v":[78,35,76,111,115,65],"place":"花冠庭園","time":"昼","like":"蜂蜜","hate":"霜","height":"130","weight":"24","nature":"気前がいい","voice":"ふわり","drop":"姫の押し花","desc":"誰かに花を贈ると、自分にも新しい花が咲く。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"苔亀","rank":"G","family":"水棲","a":"水","traits":["鉄壁","自己再生","身代わり"],"b":"地","id":"M010","icon":"🐢","v":[85,28,95,25,55,12],"place":"苔の浅瀬","time":"昼","like":"日光浴","hate":"塩水","height":"49","weight":"33","nature":"辛抱強い","voice":"もふぅ","drop":"千年苔","desc":"百年動かずにいたら甲羅が島として地図に載った。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"ぷくザメ","rank":"E","family":"水棲","a":"鰭","traits":["鰭の心得","仕留め役","狙い撃ち"],"b":"水","id":"M011","icon":"🦈","v":[85,90,44,27,44,70],"place":"泡の湾","time":"昼","like":"イワシ","hate":"とげ","height":"88","weight":"14","nature":"負けず嫌い","voice":"ぷくっ","drop":"しぼまない泡","desc":"威嚇で膨らみすぎ、波にさらわれてしまう。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"カブト丸","rank":"F","family":"昆虫","a":"蟲","traits":["重装甲","鬼の守り","ど根性"],"b":"鉄","id":"M012","icon":"🪲","v":[70,70,90,20,45,35],"place":"樹液坂","time":"夜","like":"樹液","hate":"仰向け","height":"27","weight":"4","nature":"律儀","voice":"かちん","drop":"兜角","desc":"おじぎの勢いで相手を投げ飛ばす。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"百刃カマキリ","rank":"A","family":"昆虫","a":"蟲","traits":["切れ味","痛打","諸刃の力"],"b":"気","id":"M013","icon":"🦗","v":[65,135,66,35,54,125],"place":"風切草原","time":"昼","like":"朝露","hate":"砂埃","height":"145","weight":"38","nature":"完璧主義","voice":"しゃきん","drop":"薄刃の抜け殻","desc":"草を百本、寸分の狂いもなく同じ高さに切る。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"ごろりん石","rank":"G","family":"物質","a":"地","traits":["受け身","機転","★石の上にも三手"],"b":"","id":"M014","icon":"🪨","v":[90,48,95,16,41,10],"place":"丸石坂","time":"常時","like":"下り坂","hate":"階段","height":"32","weight":"28","nature":"楽天的","voice":"ごろ","drop":"ごろ石の芯","desc":"自分で転がった距離だけを旅と呼ぶらしい。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"鉄将軍ガルド","rank":"S","family":"物質","a":"鉄","traits":["重装甲","火の守り","守勢"],"b":"晶","id":"M015","icon":"🛡️","v":[115,95,145,35,95,25],"place":"鉄門砦","time":"常時","like":"機械油","hate":"潮風","height":"235","weight":"460","nature":"実直","voice":"ガシャン","drop":"鉄将の鋲","desc":"仲間の盾のへこみを、夜な夜な金槌で直している。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"月蝙蝠","rank":"E","family":"霊体","a":"霊","traits":["音の心得","毒の牙","追い打ち"],"b":"音","id":"M016","icon":"🦇","v":[48,66,35,72,49,90],"place":"三日月洞","time":"夜","like":"熟れた桃","hate":"拍手","height":"25","weight":"0.8","nature":"好奇心旺盛","voice":"きゅるる","drop":"月光の薄翼","desc":"耳にためた月光を歌に変えて洞窟を照らす。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"うらめし帽子","rank":"C","family":"霊体","a":"霊","traits":["魔除け","厄落とし","ぶれない心"],"b":"夢","id":"M017","icon":"🎩","v":[60,30,65,100,105,60],"place":"忘れ物通り","time":"夜","like":"帽子掛け","hate":"突風","height":"34","weight":"0.6","nature":"寂しがり","voice":"うらぁ","drop":"影のつば","desc":"頭に乗せると、なくした物の場所をささやく。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"わるガキデビル","rank":"D","family":"魔族","a":"闇","traits":["先手必勝","短期決戦","怪力"],"b":"鬼","id":"M018","icon":"😈","v":[55,100,45,60,35,95],"place":"いたずら路地","time":"昼","like":"落書き","hate":"説教","height":"73","weight":"17","nature":"お調子者","voice":"けけっ","drop":"欠けた木剣","desc":"いたずらの予告状に毎回本名を書く。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"魔皇ベルディオ","rank":"SS","family":"魔族","a":"闇","traits":["魔力の泉","奥義慣れ","★星の徴税"],"b":"星","id":"M019","icon":"👑","v":[92,54,80,145,112,67],"place":"星牢宮","time":"夜","like":"流星","hate":"曇天","height":"210","weight":"96","nature":"几帳面","voice":"納めよ","drop":"王冠の星屑","desc":"王冠の星を毎晩数える。足りないと夜空を取り立てに行く。","skill":"星牢の徴収","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"ぽわりん","rank":"G","family":"精霊","a":"光","traits":["教え上手","救護班","魔力循環"],"b":"","id":"M020","icon":"🕯️","v":[35,20,35,72,80,58],"place":"灯りの小径","time":"夜","like":"拍手","hate":"水たまり","height":"12","weight":"0.1","nature":"親切","voice":"ぽわん","drop":"ひと匙の灯り","desc":"迷子の歩幅に合わせてふわふわ進む。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"星読みのフィリア","rank":"S","family":"精霊","a":"星","traits":["平常心","異種交流","★明日のしおり"],"b":"夢","id":"M021","icon":"🔭","v":[68,37,65,124,126,90],"place":"天文台","time":"夜","like":"星座探し","hate":"街灯","height":"154","weight":"38","nature":"慎重","voice":"きらり","drop":"書きかけの星図","desc":"明日の星図に今日の願いを書き足すのが日課。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"ぷるもち","rank":"G","family":"軟体","a":"水","traits":["低燃費","原石","捕獲名人"],"b":"","id":"M022","icon":"🍡","v":[90,36,52,40,52,30],"place":"餅つき池","time":"常時","like":"きなこ","hate":"乾燥","height":"20","weight":"1","nature":"無邪気","voice":"ぷるん","drop":"もちしずく","desc":"仲間と重なって眠るので、朝は数え直しが必要。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"とろけるプリン","rank":"D","family":"軟体","a":"毒","traits":["解毒体質","毒の心得","空き枠活用"],"b":"水","id":"M023","icon":"🍮","v":[105,33,58,93,76,25],"place":"甘露沼","time":"夜","like":"苦い砂糖","hate":"スプーン","height":"36","weight":"6","nature":"気まぐれ","voice":"ぷりり","drop":"焦がし蜜","desc":"怒るとカラメルだけが先に逃げ出す。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"ノイズゼロ","rank":"B","family":"異界","a":"音","traits":["整理整頓","結束","職人肌"],"b":"雷","id":"M024","icon":"📻","v":[64,55,55,108,60,108],"place":"無音駅","time":"常時","like":"静電気","hate":"無風","height":"66","weight":"3","nature":"無口","voice":"ザザッ","drop":"静かな雑音","desc":"駅の放送に混じって、来ない列車を案内する。","skill":"","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"虚空の観測者","rank":"SS","family":"異界","a":"星","traits":["七色使い","臨機応変","星の心得"],"b":"晶","id":"M025","icon":"🔭","v":[83,42,75,150,125,75],"place":"空白の天文台","time":"夜","like":"遠い光","hate":"まばたき","height":"180","weight":"0.4","nature":"研究熱心","voice":"コーン","drop":"虚空のレンズ","desc":"望遠鏡をのぞくと、向こう側からも見返される。","skill":"虚空屈折","path":"未定","left":"","right":"","status":"下書き","image":""},{"name":"湯守竜ユノハ","rank":"A","family":"竜","a":"水","traits":["応急処置","おすそわけ","魔力循環"],"b":"光","id":"M026","icon":"♨️","v":[92,30,66,110,122,60],"place":"湯けむり渓谷","time":"昼","like":"ゆで卵","hate":"冷水","height":"320","weight":"260","nature":"世話焼き","voice":"ほかぁ","drop":"湯の花鱗","desc":"傷ついた旅人を湯に浮かべ、尻尾で湯加減を確かめる。","skill":"湯けむり大回復","path":"配合推奨","left":"M004","right":"M006","status":"下書き","image":""},{"name":"爆ぜもち","rank":"B","family":"軟体","a":"火","traits":["怪力","短期決戦","諸刃の力"],"b":"気","id":"M027","icon":"💥","v":[55,145,32,65,33,120],"place":"火花平原","time":"昼","like":"七味","hate":"雨","height":"24","weight":"1.2","nature":"短気","voice":"ぱぁん","drop":"爆ぜ粉","desc":"小さな体に空気をためて一気に弾ける。爆音に一番驚くのは本人。","skill":"はぜもち砲","path":"配合推奨","left":"M022","right":"M001","status":"下書き","image":""}]
+const $=id=>document.getElementById(id)
+function el(tag,text,p){let e=document.createElement(tag);e.textContent=text;p.append(e);return e}
+const ranks='G F E D C B A S SS'.split(' '),families='獣 竜 鳥 植物 水棲 昆虫 物質 霊体 魔族 精霊 軟体 異界'.split(' '),attrs=[...'火水風雷地氷光闇獣龍蟲鰭禽霊妖星鬼夢晶砂毒音気鉄'],statuses=['下書き','確認中','確定']
+const paths=['未定','通常入手','配合推奨','完全配合限定','レイド限定','イベント限定','カジノ限定','商店限定']
+const fields={name:'名前',icon:'アイコン',rank:'ランク',family:'系統',a:'属性1',b:'属性2',status:'進捗',skill:'固有技',place:'生息地',time:'活動時間',like:'好物',hate:'苦手',height:'身長 cm',weight:'体重 kg',nature:'性格',voice:'鳴き声',path:'入手経路',drop:'固有素材案',left:'親1',right:'親2'}
+const choices={rank:ranks,family:families,a:attrs,b:['',...attrs],status:statuses,path:paths,left:[],right:[]}
+function field(parent,id,label,options){
+ const box=el('label',label,$(parent)),e=el(options?'select':'input','',box);e.id=id
+ if(options)for(const v of options)e.add(new Option(v||'なし',v))
+ return e
+}
+for(const [k,l] of Object.entries(fields))field(['path','drop','left','right'].includes(k)?'get':['place','time','like','hate','height','weight','nature','voice'].includes(k)?'life':'basic',k,l,choices[k])
+const axes=['HP','攻撃','防御','魔力','精神','素早さ']
+axes.forEach((l,i)=>Object.assign(field('numbers','v'+i,l),{type:'number',min:1,max:600,required:true}))
+for(let i=0;i<3;i++)field('battle','t'+i,'固定特性'+(i+1)+'（★固有）').required=true
+$('name').required=true
+const filters=['rank','family','a','status']
+for(const k of filters)field('filters','f'+k,k==='a'?'属性':fields[k],choices[k]).add(new Option('すべて',''),0)
+const key='mazemon.roster.v1'
+let rows=seed,raw=null,locked=false,id='',original=''
+function validate(list){
+ if(!Array.isArray(list))throw Error('一覧が必要です')
+ const map=new Map(),names=new Set()
+ for(const x of list){
+ if(!x||[...Object.keys(fields),'id','image','desc'].some(k=>typeof x[k]!=='string')||!x.name.trim()||!x.id||map.has(x.id)||names.has(x.name.trim())||x.a===x.b||!Array.isArray(x.v)||x.v.length!==6||!x.v.every(n=>Number.isInteger(n)&&n>0&&n<=600)||!Array.isArray(x.traits)||x.traits.length!==3||x.traits.some(t=>typeof t!=='string'||!t.trim())||new Set(x.traits).size!==3||x.traits.filter(t=>t.startsWith('★')).length>2||Object.keys(choices).some(k=>choices[k].length&&!choices[k].includes(x[k]))||x.image&&!x.image.startsWith('https://'))throw Error('名前・属性・特性・数値・画像URLを確認してください')
+ if(x.status==='確定'&&warnings(x).length)throw Error(warnings(x).join(' ／ '))
+ map.set(x.id,x);names.add(x.name.trim())
+ }
+ for(const x of list)for(const parent of [x.left,x.right])if(parent&&!map.has(parent))throw Error('親が見つかりません')
+ return list
+}
+try{raw=localStorage.getItem(key);if(raw!==null)rows=validate(JSON.parse(raw))}catch{locked=true;$('notice').textContent='データを読み込めないため上書きを停止しました'}
+function save(next){
+ try{
+ if(locked||localStorage.getItem(key)!==raw)throw Error('別の更新があります。再読み込みしてください')
+ const json=JSON.stringify(validate(next));localStorage.setItem(key,json);rows=next;raw=json;render();return true
+ }catch(e){alert(e.message);return false}
+}
+function render(){
+ const q=$('q').value.toLowerCase().trim()
+ const list=rows.filter(x=>filters.every(k=>!$('f'+k).value||x[k]===$('f'+k).value||k==='a'&&x.b===$('fa').value)&&Object.values(x).join(' ').toLowerCase().includes(q))
+ $('hits').textContent=list.length+'種 / '+rows.length+'種'
+ $('progress').textContent='登録 '+rows.length+' / 600　確定 '+rows.filter(x=>x.status==='確定').length+'　分布を見る'
+ const d=$('dist');d.replaceChildren()
+ for(const [k,goals] of [['rank',[60,70,75,80,80,75,70,55,35]],['family',[65,55,45,45,50,45,60,45,55,50,45,40]],['a',[]]]){
+ el('b',fields[k].replace('1',''),d)
+ el('p',choices[k].map((v,i)=>v+' '+rows.filter(x=>x[k]===v||k==='a'&&x.b===v).length+(goals.length?'/'+goals[i]:'')).join('　'),d)
+ }
+ el('p','複合属性 '+new Set(rows.filter(x=>x.b).map(x=>[x.a,x.b].sort().join())).size+'組 ／ 目標180〜200組',d)
+ const cards=$('cards');cards.replaceChildren()
+ for(const x of list){
+ let b=el('button','',cards);if(x.rank.startsWith('S'))b.className='high'
+ const top=el('div','',b);top.className='row'
+ el('small',x.id+'　'+x.family+'系　['+x.rank+']',top);el('em',x.a+(x.b?'・'+x.b:''),top)
+ el('b',x.icon+' '+x.name,b);el('p',x.traits.join(' ／ '),b)
+ el('small',x.status+'　'+x.place,b);b.onclick=()=>edit(x)
+ }
+}
+
+function read(){
+ const x={id,v:axes.map((_,i)=>Number($('v'+i).value)),traits:[0,1,2].map(i=>$('t'+i).value.trim())}
+ for(const k of [...Object.keys(fields),'desc','image'])x[k]=$(k).value.trim()
+ return x
+}
+const sum=x=>x.v.reduce((a,b)=>a+b,0)
+function warnings(x){
+ const i=ranks.indexOf(x.rank),lo=[270,300,330,360,390,420,450,480,510][i],hi=[330,360,390,420,450,480,510,540,600][i]
+ const w=[]
+ if(sum(x)<lo||sum(x)>hi)w.push('種族値の目安 '+lo+'〜'+hi)
+ if((x.rank==='SS'||paths.indexOf(x.path)>=4)&&(!x.traits.some(t=>t.startsWith('★'))||!x.skill))w.push('SS・限定種には★固有特性と固有技が必要')
+ if(x.a===x.b)w.push('同じ属性は1枠で指定')
+ return w
+}
+function radar(v){
+ const ctx=$('canvas').getContext('2d');ctx.clearRect(0,0,400,400)
+ const point=(i,r)=>[200+Math.sin(i*Math.PI/3)*r,200-Math.cos(i*Math.PI/3)*r]
+ function poly(vals,fill){
+ ctx.beginPath();vals.forEach((n,i)=>ctx.lineTo(...point(i,n)));ctx.closePath()
+ ctx.strokeStyle=fill?'#137862':'#bad4c5';ctx.lineWidth=3;ctx.stroke()
+ if(fill){ctx.fillStyle='#36aa8077';ctx.fill()}
+ }
+ for(const r of [35,70,105,140])poly(v.map(()=>r))
+ poly(v.map(n=>140*n/Math.max(150,...v)),true)
+ ctx.fillStyle='#19463c';ctx.font='25px system-ui';ctx.textAlign='center'
+ axes.forEach((s,i)=>ctx.fillText(s,...point(i,172)))
+}
+function preview(){
+ const x=read();radar(x.v);$('total').textContent='種族値合計 '+sum(x)
+ const w=warnings(x);$('tips').hidden=!w.length;$('tips').textContent=w.join(' ／ ')
+ $('bio').textContent='牧場主「'+(x.name||'この子')+'は'+(x.like?x.like+'が好きだよ。':'まだ好みが分からないな。')+(x.hate?x.hate+'は苦手みたいだ。':'')+(x.voice?'『'+x.voice+'』って鳴くんだよ。':'')+'」'
+ const pic=$('portrait');pic.textContent=x.icon
+ if(x.image.startsWith('https://')){const img=el('img','',pic);img.alt=x.name;img.referrerPolicy='no-referrer';img.src=x.image}
+ const map=new Map(rows.map(y=>[y.id,y]));map.set(x.id,x)
+ const tree=$('tree');tree.textContent='配合ツリー（案）'
+ function walk(y,p,seen){
+ if(!y)return
+ const li=el('li',y.name,p)
+ if(seen.includes(y.id)||seen.length>=4){li.append(' …');return}
+ if(y.left||y.right){const ul=el('ul','',li);for(const k of [y.left,y.right])walk(map.get(k),ul,[...seen,y.id])}
+ }
+ walk(x,el('ul','',tree),[])
+ const children=rows.filter(y=>y.left===id||y.right===id)
+ if(children.length)el('small','配合先　'+children.map(y=>y.name).join('、'),tree)
+ const matches=rows.filter(y=>y.id!==id).map(y=>{
+ const diff=x.v.reduce((a,n,i)=>a+Math.abs(n-y.v[i]),0)
+ const shared=x.traits.filter(t=>y.traits.includes(t)).length
+ const common=[x.a,x.b].filter(t=>t&&[y.a,y.b].includes(t)).length
+ return {y,diff,shared,common,score:shared*3+common*2+Math.max(0,4-diff/50)}
+ }).sort((a,b)=>b.score-a.score)
+ $('similar').textContent='類似候補（属性・特性・能力）'
+ for(const m of matches.slice(0,2))el('p',m.y.name+'　共通属性'+m.common+'・共通特性'+m.shared+'・能力差の合計'+m.diff,$('similar'))
+}
+function edit(x){
+ id=x?.id||crypto.randomUUID()
+ $('title').textContent=x?x.id+' ／ 編集':'新しい種族'
+ for(const k of ['left','right'])$(k).replaceChildren(new Option('未設定',''),...rows.map(y=>new Option(y.name,y.id)))
+ for(const k of [...Object.keys(fields),'desc','image'])$(k).value=x?.[k]??choices[k]?.[0]??''
+ axes.forEach((_,i)=>$('v'+i).value=x?.v[i]??50)
+ for(let i=0;i<3;i++)$('t'+i).value=x?.traits[i]||''
+ $('del').hidden=$('copy').hidden=!x
+ original=JSON.stringify(read());preview();$('editor').showModal();$('editor').scrollTop=0
+}
+$('form').oninput=preview
+$('form').onsubmit=e=>{
+ e.preventDefault();const x=read(),next=rows.slice(),i=rows.findIndex(y=>y.id===id)
+ next[i<0?next.length:i]=x
+ if(save(next))$('editor').close()
+}
+$('copy').onclick=()=>{id=crypto.randomUUID();$('name').value+='（複製）';$('status').value='下書き';$('title').textContent='複製して作成';$('del').hidden=$('copy').hidden=true;preview();$('name').focus()}
+$('del').onclick=()=>{if(rows.some(y=>y.id!==id&&[y.left,y.right].includes(id)))return alert('配合先で親として使われています');if(confirm('この種族を削除しますか？')&&save(rows.filter(x=>x.id!==id)))$('editor').close()}
+function closeEditor(){if(original===JSON.stringify(read())||confirm('未保存の変更を破棄しますか？'))$('editor').close()}
+$('close').onclick=closeEditor;$('editor').oncancel=e=>{e.preventDefault();closeEditor()}
+$('add').onclick=()=>edit()
+$('out').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download='mazemon-roster.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ try{const list=validate(JSON.parse(await f.text()));if(confirm('全データを'+list.length+'件に置き換えますか？'))save(list)}catch(err){alert(err.message)}e.target.value=''
+}
+$('reset').onclick=()=>{for(const k of filters)$('f'+k).value='';$('q').value='';render()}
+$('filters').onchange=render;$('q').oninput=render;$('reset').click()
+</script></html>
